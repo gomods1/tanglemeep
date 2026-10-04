@@ -261,11 +261,15 @@ namespace Tanglebeep.Gameplay {
                 }
             }
 
-            // A creature in the way: allies swap places as usual, anything else would turn the step
-            // into a conversation or an attack — stop and say who.
+            // A creature or breakable in the way: allies swap places as usual, anything else would turn
+            // the step into a conversation or an attack — stop, say what, and select it in the scanner.
             Actor blocker = Blocker(next, hero);
             if (blocker != null) {
-                return Stop(ModStrings.WalkBlocked).Fragment(GameLabelReader.Clean(blocker.displayName));
+                Scanner.Select(blocker);
+                string name = Surroundings.SpecialActorName(blocker) ?? GameLabelReader.Clean(blocker.displayName)
+                    ?? blocker.actorRefName;
+                return Stop(ModStrings.WalkBlocked).Fragment(name)
+                    .Fragment(GridDirection.Offset((int)(next.pos.x - at.x), (int)(next.pos.y - at.y)));
             }
 
             var turn = new TurnData { actorThatInitiatedTurn = hero };
@@ -387,14 +391,20 @@ namespace Tanglebeep.Gameplay {
                 return null;
             }
             MapTileData t = MapMasterScript.GetTile(new Vector2(x, y));
-            if (t == null || t.tileType != TileTypes.GROUND) {
-                return null;
-            }
-            if (t.IsCollidable(hero) && !OnlyAlliesIn(t, hero)) {
+            if (t == null || t.tileType != TileTypes.GROUND || t.CheckTag(LocationTags.SOLIDTERRAIN)) {
                 return null;
             }
 
             float cost = 1f;
+            switch (Occupancy(t, hero)) {
+                case Occupant.Solid:
+                    return null;
+                case Occupant.Obstacle:
+                    // A creature or breakable in the way is routed around when there is any other way;
+                    // when it is the only way, the walk goes up to it and stops ("blocked by").
+                    cost += ObstacleCost;
+                    break;
+            }
             if (t.CheckTag(LocationTags.WATER)) {
                 cost *= 1.2f;
             }
@@ -407,37 +417,53 @@ namespace Tanglebeep.Gameplay {
             return cost;
         }
 
-        // True when everything solid on the tile is on the hero's side (a pet or summon the hero swaps
-        // places with), so the tile is passable for a walk.
-        private static bool OnlyAlliesIn(MapTileData tile, HeroPC hero) {
-            List<Actor> actors = tile.GetAllActors();
-            bool any = false;
-            foreach (Actor a in actors) {
-                if (a == hero || ActorPresence.IsGone(a)) {
-                    continue;
-                }
-                if (a.GetActorType() != ActorTypes.MONSTER || a.actorfaction != Faction.PLAYER) {
-                    if (a.GetActorType() == ActorTypes.MONSTER || a.GetActorType() == ActorTypes.NPC
-                        || a.GetActorType() == ActorTypes.DESTRUCTIBLE) {
-                        return false;
-                    }
-                    continue;
-                }
-                any = true;
+        private enum Occupant { Clear, Ally, Obstacle, Solid }
+
+        // Planning cost added for a tile a creature or breakable stands on.
+        private const float ObstacleCost = 12f;
+
+        // What, if anything, stops the hero entering the tile: nothing; only allies (pets and summons,
+        // which the hero swaps places with); a creature or breakable object (which a step would talk
+        // to or attack); or something solid (scenery such as a counter or a statue).
+        private static Occupant Occupancy(MapTileData tile, HeroPC hero) {
+            if (!tile.IsCollidable(hero)) {
+                return Occupant.Clear;
             }
-            return any;
+            bool ally = false;
+            bool obstacle = false;
+            foreach (Actor a in tile.GetAllActors()) {
+                if (a == hero || ActorPresence.IsGone(a) || !a.playerCollidable) {
+                    continue;
+                }
+                if (a.GetActorType() == ActorTypes.MONSTER && a.actorfaction == Faction.PLAYER) {
+                    ally = true;
+                } else if (IsObstacle(a)) {
+                    obstacle = true;
+                } else {
+                    return Occupant.Solid;
+                }
+            }
+            if (obstacle) {
+                return Occupant.Obstacle;
+            }
+            return ally ? Occupant.Ally : Occupant.Solid;
         }
 
-        private static Actor Blocker(MapTileData tile, HeroPC hero) {
-            List<Actor> actors = tile.GetAllActors();
-            if (actors == null) {
-                return null;
+        // A creature or a breakable object: something a step into would interact with or attack.
+        private static bool IsObstacle(Actor a) {
+            if (a.GetActorType() == ActorTypes.MONSTER || a.GetActorType() == ActorTypes.NPC) {
+                return true;
             }
-            foreach (Actor a in actors) {
-                if (a == hero || ActorPresence.IsGone(a) || a.actorfaction == Faction.PLAYER) {
+            return a is Destructible d && d.targetable && !d.isTerrainTile;
+        }
+
+        // The creature or breakable the next step would run into (allies excepted), or null.
+        private static Actor Blocker(MapTileData tile, HeroPC hero) {
+            foreach (Actor a in tile.GetAllActors()) {
+                if (a == hero || ActorPresence.IsGone(a) || !a.playerCollidable || a.actorfaction == Faction.PLAYER) {
                     continue;
                 }
-                if (a.GetActorType() == ActorTypes.MONSTER || a.GetActorType() == ActorTypes.NPC) {
+                if (IsObstacle(a)) {
                     return a;
                 }
             }

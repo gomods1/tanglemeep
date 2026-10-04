@@ -99,14 +99,15 @@ how it ended. It stops by itself:
 - when a monster you could not see before comes into view ("stopped, enemy in sight", with its
   name and position), or when you take damage
 - when a menu, a conversation or a story scene starts ("walk interrupted")
-- when a creature blocks the way ("stopped, blocked by" and its name)
+- when the only way is past a creature or a breakable object such as a pot ("stopped,
+  blocked by Moss Jelly, 1 up") — routes go around these whenever there is another way
 - when there is no known route ("no known route", with the straight-line direction), or the
   character cannot get any closer
 - auto-explore also stops when it finds something new — an item, treasure, stairs or a
   character ("found Sparkling Treasure, 3 left") — and says "nothing left to explore that you
   can reach" when the floor is done. Press n again to keep exploring.
 
-When a walk stops for an enemy or a find, that thing becomes the scanner's selection, so
+When a walk stops for an enemy, a find or something in the way, that thing becomes the scanner's selection, so
 ctrl + home walks straight to it and shift + home examines it.
 
 Press any key to stop a walk yourself. Routes only use ground you have already seen (in town,
