@@ -39,8 +39,8 @@ namespace Tanglebeep.Patches {
     [HarmonyPatch(typeof(TDInputHandler), "HandleInteractableWindowInput")]
     internal static class TDInputHandler_EquipmentClose_Patch {
         private static bool Prefix(ref bool __result) {
-            if (!UIManagerScript.GetWindowState(UITabs.EQUIPMENT)
-                || UIManagerScript.GetWindowState(UITabs.OPTIONS)) {
+            if (!Ui.GameWindows.IsOpen(UITabs.EQUIPMENT)
+                || Ui.GameWindows.IsOpen(UITabs.OPTIONS)) {
                 return true;
             }
 

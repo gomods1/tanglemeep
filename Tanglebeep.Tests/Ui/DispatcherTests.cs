@@ -48,6 +48,21 @@ namespace Tanglebeep.Tests.Ui {
         }
 
         [Fact]
+        public void ThrowingHandlerIsSkippedSoLowerOverlaysStillSpeak() {
+            // A handler above reads state that does not exist in this scene and throws every tick
+            // (OptionsOverlay at the title screen once did). The overlay below must still win.
+            var overlay = new RefOverlay(OverlayId.Unsupported);
+            overlay.Items.Add((new object(), "title menu"));
+
+            var d = new OverlayDispatcher();
+            d.Register(() => OverlayResult.Active(overlay));
+            d.Register(() => throw new System.NullReferenceException());
+
+            Assert.Equal("title menu", d.Tick().Message?.Build());
+            Assert.Null(d.Tick().Message?.Build()); // still active, deduped — no throw escapes
+        }
+
+        [Fact]
         public void GameFocusMovesCursorAndSpeaks() {
             object a = new object(),
                 b = new object();

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Tanglebeep.Focus;
+using Tanglebeep.Speech;
 using UnityEngine;
 
 namespace Tanglebeep.Gameplay {
@@ -54,7 +55,7 @@ namespace Tanglebeep.Gameplay {
                 } else if (actor is Destructible coins && coins.moneyHeld > 0) {
                     name = coins.moneyHeld + " gold";
                 } else {
-                    name = GameLabelReader.Clean(actor.displayName) ?? SpecialActorName(actor);
+                    name = SpecialActorName(actor) ?? GameLabelReader.Clean(actor.displayName);
                 }
                 if (name != null && seen.Add(Key(name, p))) {
                     found.Add(Make(name, actor.actorfaction == Faction.ENEMY, hp, p, actor, Classify(actor)));
@@ -99,17 +100,22 @@ namespace Tanglebeep.Gameplay {
             return found;
         }
 
-        // Stairs and portals carry an empty displayName, so the generic name filter drops them even
-        // though they are real, scannable points of interest. Give them a short synthesized label;
-        // other unnamed actors stay unnamed (and skipped).
-        private static string SpecialActorName(Actor actor) {
-            if (actor.GetActorType() != ActorTypes.STAIRS) {
+        // Stairs and portals: named the way the game's own hover text does — "Stairs to Cedar Caverns
+        // (1F)" — so the destination is heard, not just "stairs" or a generic display name ("Stairway
+        // Down"; many carry none, which would otherwise drop them). Null for any other actor.
+        internal static string SpecialActorName(Actor actor) {
+            Stairs stairs = actor as Stairs;
+            if (actor.GetActorType() != ActorTypes.STAIRS || stairs == null) {
                 return null;
             }
 
-            Stairs stairs = actor as Stairs;
-            if (stairs == null) {
-                return null;
+            // Mirrors HoverInfoScript.GetHoverText's STAIRS case: the destination (or the game's own
+            // unknown destination — the game shows "??????", which speaks as noise — fills tag 0.
+            bool unknown = stairs.ReadActorData("finalstairs") == 1 || stairs.NewLocation == null;
+            StringManager.SetTag(0, unknown ? ModStrings.UnknownDestination : stairs.NewLocation.GetName());
+            string line = GameLabelReader.Clean(StringManager.GetString(stairs.isPortal ? "misc_portal_info" : "misc_stairs_info"));
+            if (!string.IsNullOrEmpty(line)) {
+                return line;
             }
             if (stairs.isPortal) {
                 return "portal";

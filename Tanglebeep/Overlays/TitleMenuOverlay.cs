@@ -14,7 +14,7 @@ namespace Tanglebeep.Overlays {
     /// through the game (the title hook drives it, with held-key suppression so a held arrow
     /// cannot double-step).</para>
     /// </summary>
-    internal sealed class TitleMenuOverlay : IUiOverlay {
+    internal sealed class TitleMenuOverlay : IUiOverlay, ISubIdentified {
         public OverlayId Id => OverlayId.TitleMenu;
 
         public OverlayResult Handler() {
@@ -23,12 +23,19 @@ namespace Tanglebeep.Overlays {
             return onTitle
                 && TitleScreenScript.CreateStage == CreationStages.TITLESCREEN
                 && UIManagerScript.dialogBoxOpen
+                && !OwnedChoices.HasContentBody()
                 ? OverlayResult.Active(this)
                 : OverlayResult.Inactive;
         }
 
         public void Build(IOverlayBuilder builder) {
             OwnedChoices.BuildButtonsOnly(builder);
+        }
+
+        // The menu box is reused in place (e.g. a first-run prompt's buttons swap to the main menu's),
+        // and its controls are structural ids, so a content change must re-announce as a fresh open.
+        public string SubIdentity() {
+            return OwnedChoices.SubIdentity();
         }
     }
 }

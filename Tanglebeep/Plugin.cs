@@ -107,12 +107,12 @@ namespace Tanglebeep {
 
         private void Update() {
             // Run any queued dev eval jobs on the main thread (no-op when disabled).
-            _devServer.Pump();
+            Stage("dev server", _devServer.Pump);
 
             // Force the Default layout and evacuate mod-claimed keys once Rewired's maps load
             // (poll until ready). See KeymapPatch.
             if (!_keymapApplied) {
-                _keymapApplied = KeymapPatch.TryApplyWhenReady();
+                Stage("keymap", () => _keymapApplied = KeymapPatch.TryApplyWhenReady());
             }
 
             // Speak a one-time "ready" line once the backend has had a few frames to come up,
@@ -129,14 +129,24 @@ namespace Tanglebeep {
             // every open dialog's text to completion each frame so our reads and confirms act at once.
             // Outside the overlay system on purpose — Build is re-entrant, so a side effect there
             // would fire many times per tick.
+            // The pre-title Display Settings dialog (outside the game's UI model). Waits for the
+            // startup line so that line cannot interrupt the dialog's announcement, then queues.
+            if (_startupFrames < 0) {
+                Stage("launch screen", () => {
+                    bool interrupt;
+                    MessageBuilder launch = LaunchScreenReader.Poll(out interrupt);
+                    _speech?.Speak(launch, interrupt);
+                });
+            }
+
             if (UIManagerScript.dialogBoxOpen) {
-                UIManagerScript.FinishTypewriterTextImmediately();
+                Stage("typewriter", UIManagerScript.FinishTypewriterTextImmediately);
             }
 
             // Poll the non-keyboard input sources before draining, so any event they emit this
             // frame is realized below in the same pump. The focus watcher edge-detects the game's
             // validated UI focus (stale focus included) and enqueues a FocusChanged event.
-            FocusWatcher.Poll();
+            Stage("focus watcher", FocusWatcher.Poll);
 
             // Single per-frame pump. Each producer enqueued this frame's events tagged with itself
             // (a key drainer claiming in the game's input hook, or a source like the focus watcher
@@ -145,7 +155,8 @@ namespace Tanglebeep {
             IReadOnlyList<PendingInput> input = InputQueue.Drain();
             bool menuRealized = false;
             foreach (PendingInput ev in input) {
-                ev.Source.Realize(ev.Action, _speech);
+                PendingInput pending = ev;
+                Stage("input " + pending.Source.GetType().Name, () => pending.Source.Realize(pending.Action, _speech));
                 if (ev.Source == MenuInputDrainer.Instance) {
                     menuRealized = true;
                 }
@@ -155,48 +166,72 @@ namespace Tanglebeep {
             // follows the game's own menu focus — so tick it idle on any frame the menu drainer
             // did not already drive.
             if (!menuRealized) {
-                MenuInputDrainer.Instance.IdleTick(_speech);
+                Stage("menu", () => MenuInputDrainer.Instance.IdleTick(_speech));
             }
 
             // Ranged-targeting cursor (aiming a ranged weapon / point ability), captured from the
             // targeting hook. Interrupts, since it tracks active cursor movement. Speak no-ops on a
             // null/empty builder, so these pump producers need no guards.
-            _speech?.Speak(TargetingReader.Consume());
+            Stage("targeting", () => _speech?.Speak(TargetingReader.Consume()));
+
+            // An autowalk ended by something the input hook never sees (a menu opened, the map changed).
+            Stage("autowalk", () => _speech?.Speak(AutoWalk.PollInterrupts()));
 
             // Spontaneous game-log events (combat, status, NPC barks) the Harmony hook buffered
             // this frame. Spoken without interrupting so a multi-event turn is not chopped, and
             // after any overlay speech above so menu navigation stays responsive.
-            _speech?.Speak(GameEventLog.DrainToMessage(), interrupt: false);
+            Stage("game log", () => _speech?.Speak(GameEventLog.DrainToMessage(), interrupt: false));
+
+            // The hero arrived on a different map (stairs, portal, load). Queued behind the turn's log.
+            Stage("map", () => _speech?.Speak(MapWatcher.Poll(), interrupt: false));
 
             // Active weapon-hotbar slot changed (player cycled/equipped a weapon). Interrupts —
             // it is direct feedback to a deliberate key press and should land immediately.
-            _speech?.Speak(WeaponWatcher.Poll());
+            Stage("weapon", () => _speech?.Speak(WeaponWatcher.Poll()));
 
             // Notable contents of a tile the hero just stepped onto (items, hazardous terrain).
             // Queued, not interrupting, so it follows the turn's log lines.
-            _speech?.Speak(MovementWatcher.PollOnMove(), interrupt: false);
+            Stage("movement", () => _speech?.Speak(MovementWatcher.PollOnMove(), interrupt: false));
 
             // Warn (pure audio) at the start of any turn the hero stands on a telegraphed attack
             // square — the audible substitute for the red danger marker a sighted player would see.
-            DangerWatcher.PollTurn();
+            Stage("danger", DangerWatcher.PollTurn);
 
             // Keep the exploration cursor following the hero (when follow mode is on) and centered
             // after a map change. Silent — cursor reads are on demand.
-            ExplorationCursor.SyncFollow();
+            Stage("cursor follow", ExplorationCursor.SyncFollow);
 
             // Navigation aids. The continuous entity scanner (F2) advances on its own clock via Tick;
             // the F-key Shift/Ctrl toggles/triggers are realized through the input queue. Pure audio
             // through their own AudioSources, independent of speech.
-            NavAids.PollOnMove();
-            NavAids.Tick(UnityEngine.Time.deltaTime);
+            Stage("nav aids", NavAids.PollOnMove);
+            Stage("nav aids tick", () => NavAids.Tick(UnityEngine.Time.deltaTime));
 
             // Combat radar: one shared buffer per turn carrying the wall-echo tones (when auto wall echo
             // is on and the hero moved) plus a ping for each visible monster that moved this turn.
-            CombatRadar.PollTurn();
+            Stage("combat radar", CombatRadar.PollTurn);
 
             // Low/critical health warning. Interrupts — survival in a permadeath game trumps
             // whatever else is queued.
-            _speech?.Speak(HealthWatcher.Poll());
+            Stage("health", () => _speech?.Speak(HealthWatcher.Poll()));
+        }
+
+        // Distinct per-stage failures already logged; a stage runs every frame, so a persistent
+        // fault would otherwise flood the log.
+        private readonly HashSet<string> _loggedStageFailures = new HashSet<string>();
+
+        // Run one pump stage in isolation. An exception escaping Update aborts every stage after it
+        // for that frame — and, for a fault that repeats each frame, permanently: one broken reader
+        // would silently mute the game log, health warnings and menus. Each distinct failure is
+        // logged once to the BepInEx log; the remaining stages still run.
+        private void Stage(string name, Action body) {
+            try {
+                body();
+            } catch (Exception e) {
+                if (_loggedStageFailures.Add(name + ": " + e.GetType().Name + ": " + e.Message)) {
+                    Log.Error("Pump stage '" + name + "' threw (logged once per distinct error): " + e);
+                }
+            }
         }
     }
 }

@@ -306,5 +306,47 @@ namespace Tanglebeep.Tests.Ui {
             Assert.False(r.Moved);
             Assert.False(r.Activated);
         }
+
+        // A game-backed toggle: confirm passes through to the game, which flips the state after our
+        // tick. The dispatcher must re-speak the node once its label reflects the change.
+        private sealed class ToggleOverlay : IUiOverlay {
+            public bool On;
+            public OverlayId Id => OverlayId.FeatSelect;
+
+            public void Build(IOverlayBuilder builder) {
+                builder.CaptureInput();
+                builder.AddLabel(ControlId.Structural("feat"), ctx => ctx.Message.Fragment(On ? "selected, toughness" : "toughness"));
+            }
+        }
+
+        [Fact]
+        public void GameBackedToggleRespeaksWhenItsLabelChanges() {
+            var overlay = new ToggleOverlay();
+            var d = new OverlayDispatcher();
+            d.Register(() => OverlayResult.Active(overlay));
+
+            Assert.Equal("toughness", d.Tick().Message?.Build());
+            TickResult confirm = d.Tick(ModInputAction.Of(ModInputKind.Confirm));
+            Assert.True(confirm.Activated);
+
+            overlay.On = true; // the game applies the toggle after the confirm
+            Assert.Equal("selected, toughness", d.Tick().Message?.Build());
+            Assert.Null(d.Tick().Message?.Build()); // spoken once
+        }
+
+        [Fact]
+        public void UnchangedLabelAfterConfirmStaysSilent() {
+            var overlay = new ToggleOverlay();
+            var d = new OverlayDispatcher();
+            d.Register(() => OverlayResult.Active(overlay));
+
+            d.Tick();
+            d.Tick(ModInputAction.Of(ModInputKind.Confirm));
+            for (int i = 0; i < 20; i++) {
+                Assert.Null(d.Tick().Message?.Build());
+            }
+            overlay.On = true; // a change long after the watch window is not ours to announce
+            Assert.Null(d.Tick().Message?.Build());
+        }
     }
 }

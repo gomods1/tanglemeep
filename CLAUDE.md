@@ -9,9 +9,16 @@ This project is greenfield and new. That means that committing to `main` is acce
 
 ## Game & environment (verified by decompile + binary inspection)
 
-- Engine: **Unity 2020.3.37f1, Mono, x64.** Full .NET 4.x BCL (mscorlib present,
-  netstandard absent), so the plugin targets **net472**. The game is turn-based,
-  8-direction tile movement, top-down camera following the hero. No real-time pressure.
+- Engine: **Unity 2020.3.37f1, Mono, x64.** .NET 4.x BCL, so the plugin targets **net472**.
+  The game is turn-based, 8-direction tile movement, top-down camera following the hero. No
+  real-time pressure.
+- **Game build 1.61b (Steam build 25605125, 2026-10-04 update)** changed the runtime: its
+  `mscorlib` is now a **stubbed profile with no System.Reflection.Emit**
+  (`AppDomain.DefineDynamicAssembly` throws `PlatformNotSupportedException`; BepInEx logs
+  "Supports SRE: False"), and `netstandard.dll` now ships. Harmony still patches fine. It also
+  added a **Display Settings launch dialog** (`LaunchScene`, third-party `NewResolutionDialog`
+  uGUI) shown before the logos on every launch until its checkbox is cleared — the mod reads it
+  (`Ui/LaunchScreenReader.cs`).
 - Loader: **BepInEx 5.4.23.5 (x64)** + HarmonyX (`0Harmony.dll`). Vendored in
   `third_party/bepinex/`; `setup-bepinex.ps1` installs it. Unlike Unity 5.x games,
   **no entrypoint tweak is needed** — the upstream default config works.
@@ -148,14 +155,25 @@ server re-forces it), so you can drive it while your terminal has focus — prov
 runs with `isFocused=False`.
 
 Endpoints (loopback; drive with `curl`):
-- `POST /eval` — body is C# source, compiled by Mono.CSharp and run on the Unity main
-  thread against the live game. REPL **state persists across calls**. Returns captured
-  `Console` output, compile diagnostics, exceptions (caught — eval errors never crash the
-  game), and the trailing expression value (`=> ...`). Two gotchas: (1) use
-  **fully-qualified type names** — a `using X;` followed by statements in one body trips
-  Mono.CSharp; (2) eval'd code is its own dynamic assembly, so it sees only **public**
-  members of the mod/game — reach `internal`/`private` via reflection
-  (`typeof(Tanglebeep.Plugin).Assembly.GetType("...")` then `GetField(..., NonPublic)`).
+- **Eval: use `scripts/eval.sh '<C# statements>'`** (or pipe the code on stdin). The current
+  game build has no Reflection.Emit, so the in-process Mono.CSharp `POST /eval` can no longer
+  compile (it answers with a hint). `eval.sh` wraps the snippet in
+  `public static class TbEval { public static object Run() { … } }`, compiles it on the host
+  with the .NET SDK's Roslyn against the game's own Managed DLLs + BepInEx + the built plugin,
+  and POSTs the DLL's **path** to `POST /evalasm`, which `Assembly.LoadFrom`s it and runs it on
+  the main thread. `return expr;` prints `=> expr`; `Console` output is captured; `using` lines
+  are hoisted. Each call is a fresh assembly (~2 s), so locals don't persist — stash state in
+  `Tanglebeep.Dev.AssemblyEvaluator.Vars`. Only **public** members are visible; reach
+  `internal`/`private` via reflection. **Never load eval assemblies from bytes**: in-memory
+  images (`Assembly.Load(byte[])`, Mono names them `data-<address>`) made the next gameplay
+  scene load hang the main thread (zero CPU, reproduced 3×); loading from a file path does not.
+- `POST /key` — body is a key chord (`s`, `ctrl+h`, `shift+pageup`, `ctrl+home`, `f2`, `'`,
+  `` ` ``, `[`). Presses it for one frame through the mod's own key reader
+  (`Controls/KeyState`, which every `InputKeys` read goes through), then returns once that
+  frame has passed. This is how the **free-play hotkeys** (S, Y, H, scanner, cursor, autowalk,
+  explore) are driven over HTTP. Only the mod sees injected keys — the game's Rewired actions
+  (Alt+number menus, Escape, Enter) do not; open screens with eval
+  (`UIManagerScript.OpenFullScreenUI(UITabs.SKILLS)`) instead.
 - `GET /speech?since=N` — strings the mod has spoken, with a monotonic cursor; poll
   incrementally. This is how you observe the TTS you can't hear. The tap is upstream of the
   Prism backend, so it works even with speech disabled (the overnight default).
@@ -184,9 +202,12 @@ Endpoints (loopback; drive with `curl`):
     turn (`TurnTypes.PASS`); `stairs` calls `TravelManager.TryTravelStairs()`; `pickup`
     calls `TileInteractions.TryPickupItemsInHeroTile()`. This is how you drive gameplay
     (combat, shops, descent) over HTTP for testing.
-  - Save-slot selection has no menu verb — to skip straight into a save use `/loadsave`
-    (below), **not** `OnSelectSlotConfirmPressed`, which no-ops if called cold (it needs the
-    CONTINUE slot window already set up).
+  - **Launch screen** (`LaunchScene`, the Display Settings dialog): the verbs drive uGUI —
+    `up|down|left|right` move the EventSystem selection, `confirm` submits it (PLAY is
+    pre-selected, so `confirm` starts the game).
+  - **Save-slot screen** (`SELECTSLOT`): `confirm` calls `OnSelectSlotConfirmPressed` on the
+    highlighted slot (the keyboard path; `CursorConfirm` ignores that screen's custom cursor).
+    To skip straight into an existing save use `/loadsave` (below).
   - **Caveat — capturing overlays:** `/input`'s menu verbs move the *game's* `uiObjectFocus`.
     An overlay that captures input (`CaptureInput`, e.g. inventory, skill sheet) runs its own
     cursor and **ignores** game focus, so `/input up`/`down`/`confirm` will NOT drive it — use
@@ -199,7 +220,8 @@ Endpoints (loopback; drive with `curl`):
   `up|down|left|right` (nav), `confirm`, `readinfo` (the K tooltip key), `favorite`, `trash`.
   Read results back via `/speech` and `/gui/mod`. Warns in its response if no overlay is currently
   capturing input.
-- `POST /loadsave` — body is a save slot index (default `0`). From the title screen, loads
+- `POST /loadsave` — body is a save slot index (default `0`). Presses PLAY on the launch
+  screen if it is up (answering "not ready; retry" until the title is ready). From the title screen, loads
   that slot and **blocks until the gameplay scene is interactive**, then returns
   `loaded slot N: hero=… map=… focus=…`. This is the fast path to a real in-game state for
   iterating on gameplay/GUI without walking the new-game flow. It drives the game's own load
@@ -219,6 +241,17 @@ Iteration loop: edit → **kill the game** (cancel the `run-game.ps1` background
 `run-game.ps1 -SaveSlot 0` (background; rebuilds, deploys, then lands in-game on its own) →
 poll `/health` → `curl`. The relaunch rebuilds for you, so there is no separate `build.ps1`
 step to forget. (Drop `-SaveSlot` to stop at the title; load later with `POST /loadsave`.)
+With no save yet, `scripts/drive-newgame.sh` walks launch screen → new character → in game,
+then save with eval `GameMasterScript.gmsSingleton.SaveTheGame(false);`.
+
+**Dev runs are forced windowed** (`TANGLEBEEP_DEV_WINDOWED=1`, set by `run-game.ps1`, applied
+each frame by the dev server). The game switches to exclusive fullscreen when the gameplay scene
+initializes, and an unfocused exclusive-fullscreen Unity window minimizes and stops ticking —
+an unattended driven run would freeze. Note this writes the windowed mode into the game's
+registry prefs (`HKCU\Software\ImpactGameworks\Tangledeep`, shared by every copy of the game).
+
+**Testing without touching the player's install:** `TANGLEDEEP_GAME` can point at a copy of the
+game folder (all scripts honour it). Saves and prefs are still shared (LocalLow + registry).
 
 ## Architecture
 

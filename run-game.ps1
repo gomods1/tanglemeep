@@ -155,6 +155,11 @@ foreach ($d in $DlcMarkers) {
     }
 }
 
+# Keep the game windowed: it switches to exclusive fullscreen when the gameplay scene starts,
+# and an unfocused exclusive-fullscreen window minimizes and stops ticking, freezing a driven
+# background run. The dev server re-asserts windowed mode each frame while this is set.
+$env:TANGLEBEEP_DEV_WINDOWED = "1"
+
 $proc = Start-Process -FilePath $Exe -WorkingDirectory $Game -PassThru
 Write-Host "Launched Tangledeep (PID $($proc.Id)), dev server on http://127.0.0.1:8770, $speechNote. Blocking until it exits..." -ForegroundColor Cyan
 
@@ -170,7 +175,7 @@ if ($SaveSlot -ge 0) {
     if ($health -match "ok") {
         $resp = ""
         $loaded = $false
-        for ($i = 0; $i -lt 30; $i++) {
+        for ($i = 0; $i -lt 90; $i++) {
             $resp = curl.exe -s -X POST http://127.0.0.1:8770/loadsave --data-binary "$SaveSlot"
             if ($resp -like "loaded*") { Write-Host $resp -ForegroundColor Green; $loaded = $true; break }
             Start-Sleep -Seconds 1

@@ -110,8 +110,14 @@ namespace Tanglebeep.Overlays {
         private static void ReadSlot(MessageBuilder message, SaveDataDisplayBlock block) {
             // The name field is "N. HeroName" for a populated slot; when hidden (empty / new)
             // lead with the bare slot number so the player knows which slot this is.
+            // An empty slot's "N. Start New Adventure!" line already leads with the number, so the bare
+            // number is only needed when neither field carries it.
             string name = Field(block.txtName);
-            message.ListItem(name ?? (block.slotIndex + 1).ToString());
+            if (name != null) {
+                message.ListItem(name);
+            } else if (Field(block.txtNewCharacter) == null) {
+                message.ListItem((block.slotIndex + 1).ToString());
+            }
 
             // Each remaining field is spoken only when the game has it enabled for this slot.
             AppendIfShown(message, block.txtJobLevelAndMode);

@@ -20,6 +20,7 @@ namespace Tanglebeep.Controls {
         // the game). The hotbar drainer sits ABOVE this whole list (handled in RouteInGame before
         // the capture check), since its keys must survive even an overlay that owns input.
         private static readonly InputDrainer[] InGame = {
+            AutoWalkInputDrainer.Instance, // dormant unless a walk runs; then it owns every frame
             MenuInputDrainer.Instance,
             ExplorationCursorInputDrainer.Instance,
             ScannerInputDrainer.Instance,

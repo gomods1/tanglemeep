@@ -174,6 +174,22 @@ namespace Tanglebeep.Overlays {
             return choice?.button != null && choice.button.toggled;
         }
 
+        /// <summary>
+        /// True when the dialog shows real body text — a visible, non-placeholder prompt. The title
+        /// main menu reuses the dialog box with a hidden "(ok)" placeholder body; first-run prompts at
+        /// the same stage (e.g. "FIRST TIME SETUP: select your control style") carry a real question
+        /// that must be read along with the buttons.
+        /// </summary>
+        public static bool HasContentBody() {
+            DialogBoxScript dbs = UIManagerScript.myDialogBoxComponent;
+            TMPro.TextMeshProUGUI text = dbs != null ? dbs.GetDialogText() : null;
+            if (text == null || !text.gameObject.activeInHierarchy) {
+                return false;
+            }
+            string body = GameLabelReader.Clean(text.text);
+            return !string.IsNullOrEmpty(body) && body != "(ok)";
+        }
+
         private static string ReadBody() {
             DialogBoxScript dbs = UIManagerScript.myDialogBoxComponent;
             TMPro.TextMeshProUGUI text = dbs != null ? dbs.GetDialogText() : null;

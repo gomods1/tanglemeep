@@ -57,7 +57,7 @@ namespace Tanglebeep.Overlays {
         /// <c>currentFullScreenUI</c>; its liveness is the RUMORS window state plus the quest-sheet
         /// object being active.</summary>
         private static bool Open() {
-            if (UIManagerScript.singletonUIMS == null || !UIManagerScript.GetWindowState(UITabs.RUMORS)) {
+            if (!GameWindows.IsOpen(UITabs.RUMORS)) {
                 return false;
             }
 

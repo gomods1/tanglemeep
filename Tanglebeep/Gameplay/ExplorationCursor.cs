@@ -45,6 +45,9 @@ namespace Tanglebeep.Gameplay {
                 case ModInputKind.CursorRecenter:
                     spoken = ExplorationCursor.Recenter();
                     break;
+                case ModInputKind.CursorWalk:
+                    spoken = ExplorationCursor.Walk();
+                    break;
                 default:
                     spoken = null;
                     break;
@@ -311,6 +314,17 @@ namespace Tanglebeep.Gameplay {
             message.Fragment("centered");
             AppendRead(message, differential: false, withCoords: false, playCues: true);
             return message;
+        }
+
+        /// <summary>Walk the hero to the cursor's tile (Ctrl+Shift+K). See <see cref="AutoWalk"/>.</summary>
+        public static MessageBuilder Walk() {
+            HeroPC hero = GameMasterScript.heroPCActor;
+            if (hero == null) {
+                return null;
+            }
+
+            var target = new Vector2(_x, _y);
+            return AutoWalk.Start(target, m => m.Fragment(ModStrings.Cursor).PushRelativeCoordinates(target - hero.GetPos()));
         }
 
         /// <summary>

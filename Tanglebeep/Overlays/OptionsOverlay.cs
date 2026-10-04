@@ -44,7 +44,7 @@ namespace Tanglebeep.Overlays {
                 return OverlayResult.Inactive;
             }
 
-            return UIManagerScript.GetWindowState(UITabs.OPTIONS)
+            return GameWindows.IsOpen(UITabs.OPTIONS)
                 ? OverlayResult.Active(this)
                 : OverlayResult.Inactive;
         }

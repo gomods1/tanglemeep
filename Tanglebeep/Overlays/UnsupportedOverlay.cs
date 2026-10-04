@@ -32,7 +32,7 @@ namespace Tanglebeep.Overlays {
         /// gate never suppresses a screen we actually support.)</para>
         /// </summary>
         public OverlayResult Handler() {
-            return Controls.FocusWatcher.CurrentFocus != null && UIManagerScript.AnyInteractableWindowOpen()
+            return Controls.FocusWatcher.CurrentFocus != null && GameWindows.AnyInteractableOpen()
                 ? OverlayResult.Active(this)
                 : OverlayResult.Inactive;
         }

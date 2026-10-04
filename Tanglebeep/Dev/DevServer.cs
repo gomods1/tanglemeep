@@ -13,6 +13,9 @@ namespace Tanglebeep.Dev {
     /// this machine alone. Exposes that loopback HTTP server so an external driver can:
     ///   POST /eval         body = C# source, run against the live game (REPL state
     ///                      persists across calls); returns output + result/errors.
+    ///                      Needs System.Reflection.Emit, which current game builds stub out.
+    ///   POST /evalasm      body = base64 assembly built by scripts/eval.sh; runs TbEval.Run().
+    ///                      Works without SRE — the eval path for current game builds.
     ///   POST /input        body = verb. Drives the GAME's own UIObject focus / hero turns.
     ///   POST /menu         body = verb. Drives the MOD's overlay cursor (the InputQueue path),
     ///                      the only way to test an overlay that captures input.
@@ -43,6 +46,7 @@ namespace Tanglebeep.Dev {
         private DevHttpServer _http;
         private bool _enabled;
         private bool _runInBackgroundForced;
+        private readonly bool _forceWindowed = Environment.GetEnvironmentVariable("TANGLEBEEP_DEV_WINDOWED") == "1";
 
         /// <summary>Stand up the loopback server unless TANGLEBEEP_NO_DEV=1.</summary>
         public void Start() {
@@ -81,6 +85,14 @@ namespace Tanglebeep.Dev {
                 UnityEngine.Application.runInBackground = true;
                 _runInBackgroundForced = true;
             }
+            // Unattended dev runs drive an UNFOCUSED game. The game turns any fullscreen into
+            // ExclusiveFullScreen when the gameplay scene initializes (UIManagerScript resolution
+            // apply), and an unfocused exclusive-fullscreen Unity window minimizes and stops ticking
+            // despite runInBackground — the whole game freezes. run-game.ps1 sets this env var so
+            // dev launches stay windowed; players never set it.
+            if (_forceWindowed && UnityEngine.Screen.fullScreenMode != UnityEngine.FullScreenMode.Windowed) {
+                UnityEngine.Screen.fullScreenMode = UnityEngine.FullScreenMode.Windowed;
+            }
             Job job;
             while (_jobs.TryDequeue(out job)) {
                 try {
@@ -116,7 +128,19 @@ namespace Tanglebeep.Dev {
                 if (string.IsNullOrWhiteSpace(body)) {
                     return "[empty] POST C# source as the request body\n";
                 }
-                return OnMainThread(() => _evaluator.Eval(body));
+                string result = OnMainThread(() => _evaluator.Eval(body));
+                if (result.Contains("PlatformNotSupportedException")) {
+                    result += "[hint] this game build stubs out System.Reflection.Emit, so the in-process "
+                        + "compiler cannot run. Use scripts/eval.sh (host-compiled, POST /evalasm).\n";
+                }
+                return result;
+            }
+
+            if (route == "/evalasm" && method == "POST") {
+                if (string.IsNullOrWhiteSpace(body)) {
+                    return "[empty] POST a base64 assembly (scripts/eval.sh builds one)\n";
+                }
+                return OnMainThread(() => AssemblyEvaluator.Eval(body));
             }
 
             if (route == "/gui/game" && method == "GET") {
@@ -135,6 +159,10 @@ namespace Tanglebeep.Dev {
             if (route == "/menu" && method == "POST") {
                 string verb = (body ?? "").Trim();
                 return OnMainThread(() => MenuInjector.Inject(verb));
+            }
+
+            if (route == "/key" && method == "POST") {
+                return InjectKey(body);
             }
 
             if (route == "/loadsave" && method == "POST") {
@@ -162,6 +190,101 @@ namespace Tanglebeep.Dev {
             }
 
             return "[404] " + method + " " + route + "\n";
+        }
+
+        // Press a key chord ("ctrl+h", "shift+pageup", "s", "f2", "'") for one frame through the mod's
+        // own key reader (Controls.KeyState), then wait for that frame to pass so the result has been
+        // realized and spoken by the time we return. Covers the gameplay hotkeys, which no game
+        // handler exposes. Only the mod sees injected keys — the game's Rewired input does not.
+        private string InjectKey(string body) {
+            var keys = new System.Collections.Generic.List<UnityEngine.KeyCode>();
+            foreach (string raw in (body ?? "").Trim().ToLowerInvariant().Split('+')) {
+                UnityEngine.KeyCode code;
+                if (!TryParseKey(raw.Trim(), out code)) {
+                    return "[bad key] '" + raw + "' — e.g. ctrl+h, shift+pageup, s, f2, ', `, [, ]\n";
+                }
+                keys.Add(code);
+            }
+            if (keys.Count == 0) {
+                return "[empty] POST a key chord, e.g. ctrl+h\n";
+            }
+
+            OnMainThread(() => {
+                Controls.KeyState.Inject(keys);
+                return "";
+            });
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            while (timer.Elapsed.TotalSeconds < 5) {
+                if (OnMainThread(() => Controls.KeyState.InjectionPending ? "pending" : "") == "") {
+                    return "key " + string.Join("+", keys.ConvertAll(k => k.ToString()).ToArray()) + " -> pressed\n";
+                }
+                Thread.Sleep(20);
+            }
+            return "[timeout] injected key frame never passed (frozen?)\n";
+        }
+
+        private static bool TryParseKey(string s, out UnityEngine.KeyCode code) {
+            switch (s) {
+                case "ctrl":
+                    code = UnityEngine.KeyCode.LeftControl;
+                    return true;
+                case "shift":
+                    code = UnityEngine.KeyCode.LeftShift;
+                    return true;
+                case "alt":
+                    code = UnityEngine.KeyCode.LeftAlt;
+                    return true;
+                case "enter":
+                    code = UnityEngine.KeyCode.Return;
+                    return true;
+                case "esc":
+                    code = UnityEngine.KeyCode.Escape;
+                    return true;
+                case "pgup":
+                    code = UnityEngine.KeyCode.PageUp;
+                    return true;
+                case "pgdn":
+                    code = UnityEngine.KeyCode.PageDown;
+                    return true;
+                case "'":
+                    code = UnityEngine.KeyCode.Quote;
+                    return true;
+                case "`":
+                    code = UnityEngine.KeyCode.BackQuote;
+                    return true;
+                case "[":
+                    code = UnityEngine.KeyCode.LeftBracket;
+                    return true;
+                case "]":
+                    code = UnityEngine.KeyCode.RightBracket;
+                    return true;
+                case ";":
+                    code = UnityEngine.KeyCode.Semicolon;
+                    return true;
+                case ",":
+                    code = UnityEngine.KeyCode.Comma;
+                    return true;
+                case ".":
+                    code = UnityEngine.KeyCode.Period;
+                    return true;
+                case "-":
+                    code = UnityEngine.KeyCode.Minus;
+                    return true;
+                case "/":
+                    code = UnityEngine.KeyCode.Slash;
+                    return true;
+            }
+            if (s.Length == 1 && s[0] >= '0' && s[0] <= '9') {
+                code = UnityEngine.KeyCode.Alpha0 + (s[0] - '0');
+                return true;
+            }
+            try {
+                code = (UnityEngine.KeyCode)Enum.Parse(typeof(UnityEngine.KeyCode), s, true);
+                return true;
+            } catch (ArgumentException) {
+                code = UnityEngine.KeyCode.None;
+                return false;
+            }
         }
 
         // Trigger a screenshot on the main thread, then wait (on this HTTP thread) for the PNG,
@@ -225,6 +348,15 @@ namespace Tanglebeep.Dev {
             }
 
             string kick = OnMainThread(() => {
+                // The pre-title Display Settings dialog blocks every launch until its "show at next
+                // launch" box is cleared. Press its PLAY button and let the caller retry.
+                if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "LaunchScene") {
+                    UnityEngine.GameObject play = UnityEngine.GameObject.Find("NewResolutionDialog/Dialog/Buttons/PlayButton");
+                    if (play != null) {
+                        play.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                    }
+                    return "[not ready] passing the launch screen; retry\n";
+                }
                 UIManagerScript ums = UIManagerScript.singletonUIMS;
                 if (ums == null) {
                     return "[no UIManagerScript] not on a screen that can start a load\n";

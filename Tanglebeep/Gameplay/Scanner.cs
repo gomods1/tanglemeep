@@ -106,9 +106,11 @@ namespace Tanglebeep.Gameplay {
 
             // A stairs-like special entrance (the Waterway trigger NPC) carries no display name; use its
             // own label so it reads sensibly under Stairs rather than falling back to the raw ref name.
-            string name = SpecialEntrances.Label(a) ?? GameLabelReader.Clean(a.displayName);
+            // Stairs read with their destination ("Stairs to Cedar Caverns (2F)"), whatever their
+            // display name ("Stairway Down", or none).
+            string name = SpecialEntrances.Label(a) ?? Surroundings.SpecialActorName(a) ?? GameLabelReader.Clean(a.displayName);
             if (string.IsNullOrEmpty(name)) {
-                name = a.actorRefName; // e.g. stairs carry no displayName
+                name = a.actorRefName;
             }
 
             // Reuse the cursor's short occupant form, injecting the hero-relative offset right after
@@ -218,6 +220,9 @@ namespace Tanglebeep.Gameplay {
                     break;
                 case ModInputKind.ScanRescan:
                     spoken = Scanner.Rescan();
+                    break;
+                case ModInputKind.ScanWalk:
+                    spoken = Scanner.Walk();
                     break;
                 default:
                     spoken = null;
@@ -455,6 +460,31 @@ namespace Tanglebeep.Gameplay {
 
             _selected.ReferencePoint(hero.GetPos(), _category == ScanCategory.Visible, out Vector2 target);
             return ExplorationCursor.JumpTo(target);
+        }
+
+        /// <summary>
+        /// Walk the hero to the selected feature (Ctrl+Home) — its nearest point, approached to an
+        /// adjacent tile when something stands on it. See <see cref="AutoWalk"/>.
+        /// </summary>
+        public static MessageBuilder Walk() {
+            HeroPC hero = GameMasterScript.heroPCActor;
+            Map map = MapMasterScript.activeMap;
+            if (hero == null || map == null) {
+                return null;
+            }
+
+            if (!EnsureSnapshot(hero)) {
+                return new MessageBuilder().Fragment("nothing in range");
+            }
+
+            if (_selected == null || !_snapshot.Contains(_selected)) {
+                return new MessageBuilder().Fragment("nothing selected");
+            }
+
+            ScanFeature selected = _selected;
+            bool visibleView = _category == ScanCategory.Visible;
+            selected.ReferencePoint(hero.GetPos(), visibleView, out Vector2 target);
+            return AutoWalk.Start(target, m => selected.Speak(m, hero, map, visibleView));
         }
 
         /// <summary>

@@ -18,37 +18,37 @@ namespace Tanglebeep.Controls {
         /// WAXD are game movement) without conflict — different context, and MenuInputDrainer has
         /// priority.</summary>
         public static ModInputAction? MenuNav() {
-            bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) {
+            bool shift = KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift);
+            if (KeyState.Down(KeyCode.UpArrow) || KeyState.Down(KeyCode.W)) {
                 return Nav(shift, 0, 1);
             }
-            if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.X)) {
+            if (KeyState.Down(KeyCode.DownArrow) || KeyState.Down(KeyCode.X)) {
                 return Nav(shift, 0, -1);
             }
-            if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A)) {
+            if (KeyState.Down(KeyCode.LeftArrow) || KeyState.Down(KeyCode.A)) {
                 return Nav(shift, -1, 0);
             }
-            if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D)) {
+            if (KeyState.Down(KeyCode.RightArrow) || KeyState.Down(KeyCode.D)) {
                 return Nav(shift, 1, 0);
             }
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) {
+            if (KeyState.Down(KeyCode.Return) || KeyState.Down(KeyCode.KeypadEnter)) {
                 // Ctrl+Enter is the "dangerous"/confirmation-required variant: a node that warns on a
                 // plain Enter (e.g. selling a favorited item) proceeds only on this. The screen
                 // reader's Ctrl "stop" only silences speech, so the combo is free to claim.
-                bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+                bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
                 return ModInputAction.Of(ctrl ? ModInputKind.DangerousConfirm : ModInputKind.Confirm);
             }
-            if (Input.GetKeyDown(KeyCode.K)) {
+            if (KeyState.Down(KeyCode.K)) {
                 // Ctrl+K is the second read channel (e.g. the equipment sheet's item comparison);
                 // bare K is the primary tooltip read. The screen reader's Ctrl "stop" only silences
                 // speech, so the combo is free to claim while we own menu input.
-                bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+                bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
                 return ModInputAction.Of(ctrl ? ModInputKind.ReadSecondary : ModInputKind.ReadInfo);
             }
-            if (Input.GetKeyDown(KeyCode.F)) {
+            if (KeyState.Down(KeyCode.F)) {
                 return ModInputAction.Of(ModInputKind.MarkFavorite);
             }
-            if (Input.GetKeyDown(KeyCode.Minus)) {
+            if (KeyState.Down(KeyCode.Minus)) {
                 return ModInputAction.Of(ModInputKind.MarkTrash);
             }
 
@@ -58,8 +58,8 @@ namespace Tanglebeep.Controls {
             // bar 2 (1), mirroring how the digits fire in play. KeyCode.Alpha1..Alpha8 are
             // consecutive. The screen reader's Ctrl "stop" only silences speech, so the combo is free.
             for (KeyCode k = KeyCode.Alpha1; k <= KeyCode.Alpha8; k++) {
-                if (Input.GetKeyDown(k)) {
-                    bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+                if (KeyState.Down(k)) {
+                    bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
                     return new ModInputAction {
                         Kind = ModInputKind.AssignHotbar,
                         Dx = k - KeyCode.Alpha1 + 1,
@@ -82,7 +82,7 @@ namespace Tanglebeep.Controls {
         /// to close that screen.
         /// </summary>
         public static ModInputAction? MenuCancel() {
-            return Input.GetKeyDown(KeyCode.Escape) ? ModInputAction.Of(ModInputKind.Cancel) : (ModInputAction?)null;
+            return KeyState.Down(KeyCode.Escape) ? ModInputAction.Of(ModInputKind.Cancel) : (ModInputAction?)null;
         }
 
         /// <summary>
@@ -91,16 +91,16 @@ namespace Tanglebeep.Controls {
         /// key cannot leak through and double-step focus alongside us.
         /// </summary>
         public static bool AnyMenuNavHeld() {
-            return Input.GetKey(KeyCode.UpArrow)
-                || Input.GetKey(KeyCode.DownArrow)
-                || Input.GetKey(KeyCode.LeftArrow)
-                || Input.GetKey(KeyCode.RightArrow)
-                || Input.GetKey(KeyCode.W)
-                || Input.GetKey(KeyCode.X)
-                || Input.GetKey(KeyCode.A)
-                || Input.GetKey(KeyCode.D)
-                || Input.GetKey(KeyCode.Return)
-                || Input.GetKey(KeyCode.KeypadEnter);
+            return KeyState.Held(KeyCode.UpArrow)
+                || KeyState.Held(KeyCode.DownArrow)
+                || KeyState.Held(KeyCode.LeftArrow)
+                || KeyState.Held(KeyCode.RightArrow)
+                || KeyState.Held(KeyCode.W)
+                || KeyState.Held(KeyCode.X)
+                || KeyState.Held(KeyCode.A)
+                || KeyState.Held(KeyCode.D)
+                || KeyState.Held(KeyCode.Return)
+                || KeyState.Held(KeyCode.KeypadEnter);
         }
 
 
@@ -111,18 +111,23 @@ namespace Tanglebeep.Controls {
         /// top-priority drainer so they work inside menus too.
         /// </summary>
         public static ModInputAction? Query() {
-            if (Input.GetKeyDown(KeyCode.S)) {
+            if (KeyState.Down(KeyCode.S)) {
                 return ModInputAction.Of(ModInputKind.ReadHere);
+            }
+            // N auto-explores (walk to the nearest unexplored edge until something new appears). The
+            // game binds nothing to N.
+            if (KeyState.Down(KeyCode.N)) {
+                return ModInputAction.Of(ModInputKind.Explore);
             }
             // The Y family. Bare Y reads the hero's own status; the modified combos drive the
             // current-ally selection: Ctrl+Y next, Ctrl+Shift+Y previous, Shift+Y repeats the
             // current ally's status, Alt+Y opens its command menu. Y is mod-claimed (the game binds
             // nothing to it), and Ctrl only doubles as the screen reader's stop key — fine here, as
             // with Ctrl+H. Any other Y combo falls through to the game.
-            if (Input.GetKeyDown(KeyCode.Y)) {
-                bool yCtrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-                bool yAlt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-                bool yShift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            if (KeyState.Down(KeyCode.Y)) {
+                bool yCtrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
+                bool yAlt = KeyState.Held(KeyCode.LeftAlt) || KeyState.Held(KeyCode.RightAlt);
+                bool yShift = KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift);
                 if (!yCtrl && !yAlt && !yShift) {
                     return ModInputAction.Of(ModInputKind.ReadStatus);
                 }
@@ -144,10 +149,10 @@ namespace Tanglebeep.Controls {
             // behind Ctrl+Alt+Shift (KeymapPatch), so that one combo still falls through to it; every
             // other H combo is the game's too. Ctrl doubles as the screen reader's stop key, which only
             // silences the prior utterance before ours speaks — fine for Ctrl+H.
-            if (Input.GetKeyDown(KeyCode.H)) {
-                bool hCtrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-                bool hAlt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-                bool hShift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            if (KeyState.Down(KeyCode.H)) {
+                bool hCtrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
+                bool hAlt = KeyState.Held(KeyCode.LeftAlt) || KeyState.Held(KeyCode.RightAlt);
+                bool hShift = KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift);
                 if (!hCtrl && !hAlt && !hShift) {
                     return ModInputAction.Of(ModInputKind.ReadMonsters);
                 }
@@ -159,7 +164,7 @@ namespace Tanglebeep.Controls {
                 }
                 // Ctrl+Alt+Shift+H (Hide UI) and any other H combo belong to the game.
             }
-            if (Input.GetKeyDown(KeyCode.Quote)) {
+            if (KeyState.Down(KeyCode.Quote)) {
                 return ModInputAction.Of(ModInputKind.RepeatLast);
             }
 
@@ -167,11 +172,11 @@ namespace Tanglebeep.Controls {
             // binds bare [ ] to cycle-weapons and never with a modifier, so the Ctrl combos shadow
             // nothing; Ctrl is also the screen reader's stop key, which only silences the previous
             // utterance before ours speaks — exactly what we want when stepping the log.
-            bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-            if (ctrl && Input.GetKeyDown(KeyCode.LeftBracket)) {
+            bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
+            if (ctrl && KeyState.Down(KeyCode.LeftBracket)) {
                 return ModInputAction.Of(ModInputKind.LogHistoryPrev);
             }
-            if (ctrl && Input.GetKeyDown(KeyCode.RightBracket)) {
+            if (ctrl && KeyState.Down(KeyCode.RightBracket)) {
                 return ModInputAction.Of(ModInputKind.LogHistoryNext);
             }
 
@@ -186,17 +191,17 @@ namespace Tanglebeep.Controls {
         /// disabled the brackets' weapon-swap, so they shadow nothing.
         /// </summary>
         public static ModInputAction? TargetingCycle() {
-            bool mod = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)
-                || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)
-                || Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            bool mod = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl)
+                || KeyState.Held(KeyCode.LeftAlt) || KeyState.Held(KeyCode.RightAlt)
+                || KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift);
             if (mod) {
                 return null;
             }
 
-            if (Input.GetKeyDown(KeyCode.RightBracket)) {
+            if (KeyState.Down(KeyCode.RightBracket)) {
                 return ModInputAction.Of(ModInputKind.CycleTargetNext);
             }
-            if (Input.GetKeyDown(KeyCode.LeftBracket)) {
+            if (KeyState.Down(KeyCode.LeftBracket)) {
                 return ModInputAction.Of(ModInputKind.CycleTargetPrev);
             }
 
@@ -212,8 +217,8 @@ namespace Tanglebeep.Controls {
         /// (the digits) is the game's own job; see <see cref="HotbarBankTwoFireRequested"/>.
         /// </summary>
         public static ModInputAction? Hotbar() {
-            if (Input.GetKeyDown(KeyCode.BackQuote)) {
-                bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+            if (KeyState.Down(KeyCode.BackQuote)) {
+                bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
                 return new ModInputAction { Kind = ModInputKind.ReadHotbar, Dx = ctrl ? 1 : 0 };
             }
 
@@ -230,19 +235,19 @@ namespace Tanglebeep.Controls {
         /// alone so future Ctrl+Shift / Ctrl+Alt combos stay free.
         /// </summary>
         public static bool HotbarBankTwoFireRequested() {
-            bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+            bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
             if (!ctrl) {
                 return false;
             }
 
-            bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-            bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            bool alt = KeyState.Held(KeyCode.LeftAlt) || KeyState.Held(KeyCode.RightAlt);
+            bool shift = KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift);
             if (alt || shift) {
                 return false;
             }
 
             for (KeyCode k = KeyCode.Alpha1; k <= KeyCode.Alpha8; k++) {
-                if (Input.GetKeyDown(k)) {
+                if (KeyState.Down(k)) {
                     return true;
                 }
             }
@@ -259,20 +264,20 @@ namespace Tanglebeep.Controls {
         /// </summary>
         public static ModInputAction? NavAids() {
             int index;
-            if (Input.GetKeyDown(KeyCode.F1)) {
+            if (KeyState.Down(KeyCode.F1)) {
                 index = 0;
-            } else if (Input.GetKeyDown(KeyCode.F2)) {
+            } else if (KeyState.Down(KeyCode.F2)) {
                 index = 1;
-            } else if (Input.GetKeyDown(KeyCode.F3)) {
+            } else if (KeyState.Down(KeyCode.F3)) {
                 index = 2;
-            } else if (Input.GetKeyDown(KeyCode.F4)) {
+            } else if (KeyState.Down(KeyCode.F4)) {
                 index = 3;
             } else {
                 return null;
             }
 
-            bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+            bool shift = KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift);
+            bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
             if (shift) {
                 return new ModInputAction { Kind = ModInputKind.NavAidShift, Dx = index };
             }
@@ -295,33 +300,37 @@ namespace Tanglebeep.Controls {
         /// shadows nothing in free play. Modeless: the scanner keeps its selection between presses.
         /// </summary>
         public static ModInputAction? ScannerNav() {
-            if (Input.GetKeyDown(KeyCode.Home)) {
-                bool altHome = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-                bool shiftHome = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+            if (KeyState.Down(KeyCode.Home)) {
+                bool altHome = KeyState.Held(KeyCode.LeftAlt) || KeyState.Held(KeyCode.RightAlt);
+                bool shiftHome = KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift);
+                bool ctrlHome = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
                 if (altHome) {
                     return ModInputAction.Of(ModInputKind.ScanAutoJumpToggle);
+                }
+                if (ctrlHome) {
+                    return ModInputAction.Of(ModInputKind.ScanWalk);
                 }
                 if (shiftHome) {
                     return ModInputAction.Of(ModInputKind.ScanExamine);
                 }
                 return ModInputAction.Of(ModInputKind.ScanGoto);
             }
-            if (Input.GetKeyDown(KeyCode.End)) {
+            if (KeyState.Down(KeyCode.End)) {
                 return ModInputAction.Of(ModInputKind.ScanRescan);
             }
 
-            bool up = Input.GetKeyDown(KeyCode.PageUp);
-            bool down = Input.GetKeyDown(KeyCode.PageDown);
+            bool up = KeyState.Down(KeyCode.PageUp);
+            bool down = KeyState.Down(KeyCode.PageDown);
             if (!up && !down) {
                 return null;
             }
 
             // Shift is reserved for the future instance axis — leave it to the game until we build it.
-            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) {
+            if (KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift)) {
                 return null;
             }
 
-            bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+            bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
             if (ctrl) {
                 return ModInputAction.Of(up ? ModInputKind.ScanPrevCategory : ModInputKind.ScanNextCategory);
             }
@@ -339,12 +348,15 @@ namespace Tanglebeep.Controls {
         /// unbound in the forced Default game layout, so claiming them shadows nothing.
         /// </summary>
         public static ModInputAction? CursorKeys() {
-            bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-            if (Input.GetKeyDown(KeyCode.K)) {
-                bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
-                bool ctrl = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
+            bool shift = KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift);
+            if (KeyState.Down(KeyCode.K)) {
+                bool alt = KeyState.Held(KeyCode.LeftAlt) || KeyState.Held(KeyCode.RightAlt);
+                bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
                 if (alt) {
                     return ModInputAction.Of(ModInputKind.CursorFollowToggle);
+                }
+                if (ctrl && shift) {
+                    return ModInputAction.Of(ModInputKind.CursorWalk);
                 }
                 if (ctrl) {
                     return ModInputAction.Of(ModInputKind.CursorRecenter);
@@ -355,28 +367,28 @@ namespace Tanglebeep.Controls {
                 return ModInputAction.Of(ModInputKind.CursorRead);
             }
 
-            if (Input.GetKeyDown(KeyCode.U)) {
+            if (KeyState.Down(KeyCode.U)) {
                 return Ring(shift, -1, 1);   // NW
             }
-            if (Input.GetKeyDown(KeyCode.I)) {
+            if (KeyState.Down(KeyCode.I)) {
                 return Ring(shift, 0, 1);    // N
             }
-            if (Input.GetKeyDown(KeyCode.O)) {
+            if (KeyState.Down(KeyCode.O)) {
                 return Ring(shift, 1, 1);    // NE
             }
-            if (Input.GetKeyDown(KeyCode.J)) {
+            if (KeyState.Down(KeyCode.J)) {
                 return Ring(shift, -1, 0);   // W
             }
-            if (Input.GetKeyDown(KeyCode.L)) {
+            if (KeyState.Down(KeyCode.L)) {
                 return Ring(shift, 1, 0);    // E
             }
-            if (Input.GetKeyDown(KeyCode.M)) {
+            if (KeyState.Down(KeyCode.M)) {
                 return Ring(shift, -1, -1);  // SW
             }
-            if (Input.GetKeyDown(KeyCode.Comma)) {
+            if (KeyState.Down(KeyCode.Comma)) {
                 return Ring(shift, 0, -1);   // S
             }
-            if (Input.GetKeyDown(KeyCode.Period)) {
+            if (KeyState.Down(KeyCode.Period)) {
                 return Ring(shift, 1, -1);   // SE
             }
 

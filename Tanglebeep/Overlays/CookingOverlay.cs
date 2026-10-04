@@ -43,7 +43,7 @@ namespace Tanglebeep.Overlays {
         }
 
         private static bool Open() {
-            if (UIManagerScript.singletonUIMS == null || !UIManagerScript.GetWindowState(UITabs.COOKING)) {
+            if (!GameWindows.IsOpen(UITabs.COOKING)) {
                 return false;
             }
 

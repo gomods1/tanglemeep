@@ -64,6 +64,10 @@ namespace Tanglebeep.Gameplay {
                 speech.Speak(TargetCycler.Cycle(-1));
                 return;
             }
+            if (action.Kind == ModInputKind.Explore) {
+                speech.Speak(AutoWalk.StartExplore());
+                return;
+            }
 
             speech.Speak(GameplayReader.Execute(action));
         }
@@ -209,7 +213,7 @@ namespace Tanglebeep.Gameplay {
             int hx = (int)hp.x;
             int hy = (int)hp.y;
 
-            var found = new List<(string Name, int Dx, int Dy, int Dist)>();
+            var found = new List<(string Name, int Dx, int Dy, int Dist, string Extra)>();
             foreach (Actor a in MapMasterScript.activeMap.actorsInMap) {
                 if (a == hero || ActorPresence.IsGone(a) || a.GetActorType() != ActorTypes.MONSTER) {
                     continue;
@@ -223,7 +227,18 @@ namespace Tanglebeep.Gameplay {
                 int dx = (int)p.x - hx;
                 int dy = (int)p.y - hy;
                 string name = GameLabelReader.Clean(a.displayName) ?? a.actorRefName;
-                found.Add((name, dx, dy, Math.Abs(dx) + Math.Abs(dy)));
+                // An ally (pet, summon) is marked so it is never mistaken for a threat; a wounded
+                // monster carries its health, the number a fight turns on.
+                string extra = null;
+                if (a.actorfaction == Faction.PLAYER) {
+                    extra = ModStrings.Ally;
+                } else {
+                    int pct = a is Fighter f ? (int)(f.myStats.GetCurStatAsPercentOfMax(StatTypes.HEALTH) * 100f) : 100;
+                    if (pct < 100) {
+                        extra = pct + "% hp";
+                    }
+                }
+                found.Add((name, dx, dy, Math.Abs(dx) + Math.Abs(dy), extra));
             }
 
             Emit(message, found, "no monsters in sight");
@@ -242,7 +257,7 @@ namespace Tanglebeep.Gameplay {
             int hx = (int)hp.x;
             int hy = (int)hp.y;
 
-            var found = new List<(string Name, int Dx, int Dy, int Dist)>();
+            var found = new List<(string Name, int Dx, int Dy, int Dist, string Extra)>();
             foreach (Poi poi in Surroundings.CollectVisible(hero)) {
                 if (!IsPointOfInterest(poi.Category)) {
                     continue;
@@ -250,7 +265,7 @@ namespace Tanglebeep.Gameplay {
 
                 int dx = (int)poi.Pos.x - hx;
                 int dy = (int)poi.Pos.y - hy;
-                found.Add((poi.Name, dx, dy, Math.Abs(dx) + Math.Abs(dy)));
+                found.Add((poi.Name, dx, dy, Math.Abs(dx) + Math.Abs(dy), (string)null));
             }
 
             Emit(message, found, "no points of interest in sight");
@@ -280,12 +295,12 @@ namespace Tanglebeep.Gameplay {
             int hx = (int)hp.x;
             int hy = (int)hp.y;
 
-            var found = new List<(string Name, int Dx, int Dy, int Dist)>();
+            var found = new List<(string Name, int Dx, int Dy, int Dist, string Extra)>();
             foreach (TerrainCluster cluster in TerrainFeature.Cluster(MapMasterScript.activeMap, Visibility.VisibleNow)) {
                 TerrainCell near = cluster.NearestCellTo(hx, hy);
                 int dx = near.X - hx;
                 int dy = near.Y - hy;
-                found.Add((TerrainFeature.Name(cluster.Kind), dx, dy, Math.Abs(dx) + Math.Abs(dy)));
+                found.Add((TerrainFeature.Name(cluster.Kind), dx, dy, Math.Abs(dx) + Math.Abs(dy), (string)null));
             }
 
             Emit(message, found, "no terrain in sight");
@@ -294,7 +309,7 @@ namespace Tanglebeep.Gameplay {
         // Speak an in-sight list nearest-first (Manhattan distance, ties broken by offset for a stable,
         // deterministic read), each entry as its name plus screen-relative offset; the empty phrase when
         // nothing matched. The shared tail of every H-family read.
-        private static void Emit(MessageBuilder message, List<(string Name, int Dx, int Dy, int Dist)> found, string emptyPhrase) {
+        private static void Emit(MessageBuilder message, List<(string Name, int Dx, int Dy, int Dist, string Extra)> found, string emptyPhrase) {
             if (found.Count == 0) {
                 message.Fragment(emptyPhrase);
                 return;
@@ -302,9 +317,10 @@ namespace Tanglebeep.Gameplay {
 
             found.Sort((l, r) => l.Dist != r.Dist ? l.Dist - r.Dist : l.Dx != r.Dx ? l.Dx - r.Dx : l.Dy - r.Dy);
 
-            foreach ((string name, int dx, int dy, int _) in found) {
+            foreach ((string name, int dx, int dy, int _, string extra) in found) {
                 message.ListItem(name);
                 message.PushRelativeCoordinates(new Vector2(dx, dy));
+                message.Fragment(extra);
             }
         }
 

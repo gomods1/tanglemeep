@@ -95,6 +95,7 @@ namespace Tanglebeep.Controls {
         /// <summary>Read every terrain feature (water, lava, …) in line of sight, clustered into one
         /// entry per pool at its nearest cell, same form as <see cref="ReadMonsters"/> (Alt+H).</summary>
         ReadTerrain,
+        Explore,
 
         RepeatLast,
 
@@ -126,6 +127,7 @@ namespace Tanglebeep.Controls {
         CursorSkip,
         CursorFollowToggle,
         CursorRecenter,
+        CursorWalk,
 
         // Scanner: navigating the categorized, distance-sorted map readout. Two axes —
         // category (the broad bucket, with "visible" and "all" buckets spanning every feature)
@@ -141,6 +143,13 @@ namespace Tanglebeep.Controls {
         ScanExamine,
         ScanAutoJumpToggle,
         ScanRescan,
+        ScanWalk,
+
+        // Autowalk (walking the hero to the scanner selection / exploration cursor). Enqueued by the
+        // autowalk drainer while a walk runs: one step per input-ready frame, or a cancel when the
+        // player pressed any key.
+        AutoWalkStep,
+        AutoWalkCancel,
     }
 
     /// <summary>

@@ -22,6 +22,12 @@ namespace Tanglebeep.Dev {
         private const int Left = 6;
 
         public static string Inject(string verb) {
+            // The pre-title Display Settings dialog is plain uGUI (no UIObject focus): drive its
+            // EventSystem selection instead, via uGUI's own navigation and submit events.
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "LaunchScene") {
+                return InjectUgui((verb ?? "").Trim().ToLowerInvariant());
+            }
+
             switch ((verb ?? "").Trim().ToLowerInvariant()) {
                 case "confirm":
                 case "enter":
@@ -29,6 +35,15 @@ namespace Tanglebeep.Dev {
                     UIManagerScript ums = UIManagerScript.singletonUIMS;
                     if (ums == null) {
                         return "confirm: no UIManagerScript\n";
+                    }
+                    // The save-slot screen runs its own slot cursor, which CursorConfirm ignores; the
+                    // keyboard path ends in OnSelectSlotConfirmPressed on the highlighted slot.
+                    if (TitleScreenScript.CreateStage == CreationStages.SELECTSLOT
+                        && TitleScreenScript.titleScreenSingleton != null
+                        && !TitleScreenScript.cursorIsOnChangePages) {
+                        int slot = ActiveSlot(TitleScreenScript.titleScreenSingleton);
+                        TitleScreenScript.titleScreenSingleton.OnSelectSlotConfirmPressed(slot);
+                        return "confirm -> OnSelectSlotConfirmPressed(" + slot + ")\n";
                     }
                     ums.CursorConfirm();
                     return "confirm -> CursorConfirm()\n";
@@ -55,6 +70,45 @@ namespace Tanglebeep.Dev {
                     return "[unknown verb] '" + verb
                         + "' - menu: up|down|left|right|confirm; game: step <dir>|wait|stairs|pickup\n";
             }
+        }
+
+        private static readonly HarmonyLib.AccessTools.FieldRef<TitleScreenScript, int> ActiveSlot =
+            HarmonyLib.AccessTools.FieldRefAccess<TitleScreenScript, int>("idxActiveSaveSlotInMenu");
+
+        private static string InjectUgui(string verb) {
+            var es = UnityEngine.EventSystems.EventSystem.current;
+            UnityEngine.GameObject sel = es != null ? es.currentSelectedGameObject : null;
+            if (sel == null) {
+                return "ugui: nothing selected\n";
+            }
+            if (verb == "confirm" || verb == "enter" || verb == "ok") {
+                UnityEngine.EventSystems.ExecuteEvents.Execute(sel, new UnityEngine.EventSystems.BaseEventData(es),
+                    UnityEngine.EventSystems.ExecuteEvents.submitHandler);
+                return "ugui submit -> " + sel.name + "\n";
+            }
+            var s = sel.GetComponent<UnityEngine.UI.Selectable>();
+            UnityEngine.UI.Selectable next = null;
+            switch (verb) {
+                case "up":
+                    next = s?.FindSelectableOnUp();
+                    break;
+                case "down":
+                    next = s?.FindSelectableOnDown();
+                    break;
+                case "left":
+                    next = s?.FindSelectableOnLeft();
+                    break;
+                case "right":
+                    next = s?.FindSelectableOnRight();
+                    break;
+                default:
+                    return "[unknown verb] '" + verb + "' - launch screen: up|down|left|right|confirm\n";
+            }
+            if (next == null) {
+                return "ugui " + verb + ": no selectable that way\n";
+            }
+            es.SetSelectedGameObject(next.gameObject);
+            return "ugui " + verb + " -> " + next.name + "\n";
         }
 
         // In-game hero action: a one-tile step that the game resolves as move / attack / NPC

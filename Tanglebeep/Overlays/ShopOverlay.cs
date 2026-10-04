@@ -45,7 +45,7 @@ namespace Tanglebeep.Overlays {
                 return OverlayResult.Inactive;
             }
 
-            return ShopUIScript.CheckShopInterfaceState()
+            return GameWindows.IsOpen(UITabs.SHOP)
                 ? OverlayResult.Active(this)
                 : OverlayResult.Inactive;
         }

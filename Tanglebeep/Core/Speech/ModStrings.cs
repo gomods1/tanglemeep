@@ -440,5 +440,43 @@ namespace Tanglebeep.Speech {
         public const string EnterDreamAction = "enter dream";
         public const string ModifyItemAction = "modify item";
         public const string ExitDreamAction = "exit";
+
+        // --- Autowalk -------------------------------------------------------------------------
+
+        public const string WalkingTo = "walking to";
+        public const string AlreadyThere = "already there";
+        public const string NoRoute = "no known route";
+        public const string StraightLine = "straight line";
+        public const string Arrived = "arrived";
+        public const string WalkCancelled = "walk cancelled";
+        public const string WalkInterrupted = "walk interrupted";
+        public const string WalkTookDamage = "stopped, taking damage";
+        public const string WalkHostileSeen = "stopped, enemy in sight";
+        public const string WalkBlocked = "stopped, blocked by";
+        public const string WalkStuck = "stopped, can't get closer";
+        public const string TargetIs = "target";
+        public const string Exploring = "exploring";
+        public const string ExploreDone = "nothing left to explore that you can reach";
+        public const string ExploreFound = "found";
+        public const string Cursor = "cursor";
+
+        /// <summary>Marks a pet or summon in the H monster read, so it is not mistaken for a threat.</summary>
+        public const string Ally = "ally";
+
+        /// <summary>A stairway whose destination the game hides (it shows "??????").</summary>
+        public const string UnknownDestination = "unknown destination";
+
+        // --- Launch screen (the Display Settings dialog shown before the title) ----------------
+
+        /// <summary>Spoken once when the launch dialog appears, after its title.</summary>
+        public const string LaunchHint =
+            "Enter to play. Up and down arrows move through resolution, window mode, display, and the show-at-launch checkbox; space or enter changes them.";
+
+        public const string Checked = "checked";
+        public const string NotChecked = "not checked";
+        public const string Checkbox = "checkbox";
+        public const string Button = "button";
+        public const string Dropdown = "dropdown";
+        public const string Unavailable = "unavailable";
     }
 }

@@ -67,7 +67,7 @@ namespace Tanglebeep.Gameplay {
 
             HeroPC hero = GameMasterScript.heroPCActor;
             if (hero == null || !GameMasterScript.actualGameStarted || MapMasterScript.activeMap == null
-                || UIManagerScript.AnyInteractableWindowOpen()) {
+                || Ui.GameWindows.AnyInteractableOpen()) {
                 return; // pause the sweep out of play or while a menu/dialog is up
             }
 

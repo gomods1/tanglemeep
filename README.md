@@ -25,6 +25,10 @@ If this doesn't work tell me why and I'll look into it. That script should find 
 
 ## Getting Started
 
+When the game starts, a Display Settings window comes up before the title screen. The mod reads it out: press Enter to play. To stop it appearing on every launch, arrow down to the "show dialog at next launch" checkbox and press space to untick it.
+
+Whenever you arrive on a map (loading a save, taking stairs, a portal) its name is announced, e.g. "Cedar Caverns (1F)".
+
 Tangledeep is a turn-based roguelike. This means that nothing happens unless time advances, and you have as much time as you want to explore. The mod remaps a bunch of controls, as explained in this readme, and then offers some features.  The basic flow is like this:
 
 - You move with q, w, e, a, d, z, x, c which form a square.  S in the center reads the position of your character
@@ -63,7 +67,7 @@ Finally, note that the main menu has some focus issues and text boxes do not wor
 - Read your current tile (map, coordinates, terrain, items, exits): s
 - Repeat the last thing spoken: apostrophe
 - Step through the combat log: ctrl + left bracket / ctrl + right bracket
-- Announce hostiles near you: h
+- Announce hostiles near you: h (wounded monsters include their health, and your own pets and summons are marked "ally")
 - Announce points of interest near you (powerups, items, gold, treasure sparkles, journal pages, containers, fountains, altars, and stairs): ctrl + h
 - Announce terrain near you: alt + h
 - Move the exploration cursor: u i o j l m comma dot
@@ -72,7 +76,39 @@ Finally, note that the main menu has some focus issues and text boxes do not wor
 - Skip the exploration cursor to a change: shift+cursor keys
 - Toggle whether the exploration cursor returns to your character each turn: alt+k
 - Recenter the exploration cursor on your character: ctrl+k
+- Walk to the exploration cursor: ctrl+shift+k (see Autowalk below)
+- Auto-explore: n (see Autowalk below)
 - Open the game's help system: f1
+
+### Autowalk and auto-explore
+
+Your character can walk somewhere by itself, one normal step per turn, so everything that
+happens on the way (monsters acting, items, traps) happens exactly as if you had pressed the
+movement keys yourself.
+
+- Walk to what the scanner has selected: ctrl + home
+- Walk to the exploration cursor: ctrl + shift + k
+- Auto-explore: n — walks to the nearest edge of the map you have not seen yet, and keeps
+  going from edge to edge
+
+The walk is announced ("walking to Stairs to Cedar Caverns (1F), 15 right, 1 up") and so is
+how it ended. It stops by itself:
+
+- when it arrives ("arrived"). If something stands on the target (a merchant, a monster), you
+  stop next to it instead: a walk never starts a conversation or an attack.
+- when a monster you could not see before comes into view ("stopped, enemy in sight", with its
+  name and position), or when you take damage
+- when a menu, a conversation or a story scene starts ("walk interrupted")
+- when a creature blocks the way ("stopped, blocked by" and its name)
+- when there is no known route ("no known route", with the straight-line direction), or the
+  character cannot get any closer
+- auto-explore also stops when it finds something new — an item, treasure, stairs or a
+  character ("found Sparkling Treasure, 3 left") — and says "nothing left to explore that you
+  can reach" when the floor is done. Press n again to keep exploring.
+
+Press any key to stop a walk yourself. Routes only use ground you have already seen (in town,
+where the whole map is shown, that is everywhere), go around solid objects and creatures, and
+strongly avoid lava, electrified floors and lasers.
 
 ### Targeting
 
@@ -130,6 +166,7 @@ You can't clear hotbars, but you can reassign any slot whenever you want.
 The mod offers a factorio-like scanner:
 
 - Move the exploration cursor to the scanner: home
+- Walk to what the scanner has selected: ctrl+home
 - Toggle whether the exploration cursor jumps to things as you scan them: alt+home
 - Examine what the scanner is on: shift + home
 - Refresh the scan: end

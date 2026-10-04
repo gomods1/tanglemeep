@@ -48,6 +48,15 @@ namespace Tanglebeep.Ui {
         private ControlId _lastSpoken;
         private object _pendingGameFocus;
 
+        // After a confirm that said nothing itself (a game-backed toggle such as a feat or a shape
+        // checkbox), the focused node's label is watched for a few ticks: the game applies the change
+        // after our tick, so the new state ("selected, ...") is re-spoken once it shows up. Without this
+        // a toggle is silent until the player moves away and back.
+        private ControlId _relabelKey;
+        private string _relabelBefore;
+        private int _relabelTicks;
+        private const int RelabelWindowTicks = 15;
+
         // The active auxiliary overlay session, or null. While set, ticks route to the aux (anchored
         // to a node of the main overlay) instead of the normal handler stack; see TickAux.
         private AuxSession _aux;
@@ -113,6 +122,7 @@ namespace Tanglebeep.Ui {
                 _cache.Remove(_activeLast);
                 _subId.Remove(_activeLast);
                 _lastSpoken = null;
+                _relabelKey = null;
             }
 
             _hasActiveLast = hasActive;
@@ -200,15 +210,36 @@ namespace Tanglebeep.Ui {
             return message.Build();
         }
 
+        // A handler that throws is treated as inactive for that tick so the handlers beneath it
+        // still get their turn: one overlay's bad predicate (e.g. reading in-game UI state at the
+        // title screen) must not silence every screen below it in the stack. Each distinct failure
+        // is logged once — the handler is polled every frame, so logging every throw would flood.
         private OverlayResult FindActive() {
             for (int i = _handlers.Count - 1; i >= 0; i--) {
-                OverlayResult r = _handlers[i]();
+                OverlayResult r;
+                try {
+                    r = _handlers[i]();
+                } catch (Exception e) {
+                    string key = HandlerName(_handlers[i]) + ": " + e.GetType().Name + ": " + e.Message;
+                    if (_loggedHandlerFailures.Add(key)) {
+                        Util.Log.Error("Overlay handler " + HandlerName(_handlers[i])
+                            + " threw; treating it as inactive (logged once). " + e);
+                    }
+                    continue;
+                }
                 if (r != null && r.Kind != OverlayResultKind.Inactive) {
                     return r;
                 }
             }
 
             return OverlayResult.Inactive;
+        }
+
+        private readonly HashSet<string> _loggedHandlerFailures = new HashSet<string>();
+
+        private static string HandlerName(OverlayHandler handler) {
+            object target = handler.Target;
+            return target != null ? target.GetType().Name : handler.Method.Name;
         }
 
         private TickResult BuildAndProcess(
@@ -417,6 +448,7 @@ namespace Tanglebeep.Ui {
                 }
 
                 bool hasModHandler = node != null && node.Vtable.OnClick != null;
+                string labelBefore = node != null ? NodeLabel(node) : null;
 
                 if (hasModHandler) {
                     // Mod-side control: run its handler; the game is not involved. Ctrl+Enter
@@ -431,6 +463,12 @@ namespace Tanglebeep.Ui {
                     // Game-backed pass-through: let the caller confirm it through the game.
                     result.Activated = true;
                     result.FocusReference = cur?.Reference;
+                }
+
+                if (cur != null && labelBefore != null && message.IsEmpty) {
+                    _relabelKey = cur;
+                    _relabelBefore = labelBefore;
+                    _relabelTicks = RelabelWindowTicks;
                 }
 
                 return result;
@@ -477,8 +515,28 @@ namespace Tanglebeep.Ui {
                 graph.FocusByReference(gameFocus);
             }
 
-            // Speak the focus label only when focus changed.
             ControlId cur = state.CurKey;
+
+            // A just-confirmed node whose label changed (a toggle the game flipped) re-speaks once.
+            if (_relabelKey != null) {
+                GraphNode watched;
+                if (cur != null && cur.Equals(_relabelKey) && graph.Current.Nodes.TryGetValue(cur, out watched)) {
+                    string now = NodeLabel(watched);
+                    if (now != null && now != _relabelBefore) {
+                        _relabelKey = null;
+                        _lastSpoken = cur;
+                        watched.Vtable.Label(ctx);
+                        return new TickResult { Message = message };
+                    }
+                    if (--_relabelTicks <= 0) {
+                        _relabelKey = null;
+                    }
+                } else {
+                    _relabelKey = null;
+                }
+            }
+
+            // Speak the focus label only when focus changed.
             if (cur == null || cur.Equals(_lastSpoken)) {
                 return TickResult.Empty;
             }

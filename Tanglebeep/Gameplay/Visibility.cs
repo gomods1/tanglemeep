@@ -6,8 +6,9 @@ namespace Tanglebeep.Gameplay {
     /// live off the game's own arrays (never cached, never recomputed):
     ///
     /// <list type="bullet">
-    /// <item><see cref="Explored"/> — the tile has ever been seen (<c>map.exploredTiles</c>). This is
-    /// minimap parity: the player knows the terrain and sees live actors there even out of sight.</item>
+    /// <item><see cref="Explored"/> — the tile has ever been seen (<c>map.exploredTiles</c>), or the
+    /// map is reveal-all (no fog of war, e.g. the town). This is minimap parity: the player knows the
+    /// terrain and sees live actors there even out of sight.</item>
     /// <item><see cref="VisibleNow"/> — the hero currently sees it (<c>hero.visibleTilesArray</c>),
     /// which the game recomputes each turn with sight-reducing effects already folded in, so we just
     /// consume it.</item>
@@ -25,7 +26,14 @@ namespace Tanglebeep.Gameplay {
             }
 
             bool[,] e = map.exploredTiles;
-            return e != null && x >= 0 && y >= 0 && x < e.GetLength(0) && y < e.GetLength(1) && e[x, y];
+            if (e == null || x < 0 || y < 0 || x >= e.GetLength(0) || y >= e.GetLength(1)) {
+                return false;
+            }
+            // A reveal-all map (the town, some special floors) has its fog of war switched off
+            // (MapMasterScript.CheckRevealMap): the sighted player sees all of it from the start, and
+            // the game's own click-to-move walks it, so it all counts as known.
+            DungeonLevel level = map.dungeonLevelData;
+            return e[x, y] || (level != null && level.revealAll);
         }
 
         public static bool VisibleNow(int x, int y) {
