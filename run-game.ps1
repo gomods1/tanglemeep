@@ -47,7 +47,7 @@ if (-not (Test-TangledeepGameDir $Game)) {
 # concurrent launch REFUSE instead of stomping. To restart, properly cancel the
 # running run-game background task first (its finally releases this lock), then
 # relaunch. See CLAUDE.md "Restarting the game".
-$LockFile = Join-Path $env:TEMP "tanglebeep-run-game.lock"
+$LockFile = Join-Path $env:TEMP "tangledeeper-run-game.lock"
 if (Test-Path $LockFile) {
     $heldPid = (Get-Content $LockFile -ErrorAction SilentlyContinue | Select-Object -First 1)
     $holder = $null
@@ -115,16 +115,16 @@ if (-not $NoBuild) {
 }
 
 # The in-process dev server (eval + speech tap) is on by default in the mod now (loopback
-# only); no env var is needed to enable it. Set TANGLEBEEP_NO_DEV=1 to disable it instead.
+# only); no env var is needed to enable it. Set TANGLEDEEPER_NO_DEV=1 to disable it instead.
 
 # Default: do NOT load Prism/NVDA, so headless/overnight runs (no screen reader) are robust
 # - a flaky or absent NVDA can't hang or corrupt anything. Spoken text is still captured at
 # the tap for the /speech endpoint. Pass -Speech to voice through NVDA instead.
 if ($Speech) {
-    Remove-Item Env:\TANGLEBEEP_NO_SPEECH -ErrorAction SilentlyContinue
+    Remove-Item Env:\TANGLEDEEPER_NO_SPEECH -ErrorAction SilentlyContinue
     $speechNote = "speech: NVDA"
 } else {
-    $env:TANGLEBEEP_NO_SPEECH = "1"
+    $env:TANGLEDEEPER_NO_SPEECH = "1"
     $speechNote = "speech: off (captured for /speech)"
 }
 
@@ -158,7 +158,7 @@ foreach ($d in $DlcMarkers) {
 # Keep the game windowed: it switches to exclusive fullscreen when the gameplay scene starts,
 # and an unfocused exclusive-fullscreen window minimizes and stops ticking, freezing a driven
 # background run. The dev server re-asserts windowed mode each frame while this is set.
-$env:TANGLEBEEP_DEV_WINDOWED = "1"
+$env:TANGLEDEEPER_DEV_WINDOWED = "1"
 
 $proc = Start-Process -FilePath $Exe -WorkingDirectory $Game -PassThru
 Write-Host "Launched Tangledeep (PID $($proc.Id)), dev server on http://127.0.0.1:8770, $speechNote. Blocking until it exits..." -ForegroundColor Cyan

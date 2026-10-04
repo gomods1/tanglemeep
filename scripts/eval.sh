@@ -11,7 +11,7 @@
 #         echo 'return TitleScreenScript.CreateStage;' | scripts/eval.sh
 # - `using X;` lines in the snippet are hoisted above the class.
 # - A snippet without `return` gets `return null;` appended; `return expr;` prints "=> expr".
-# - Each call is a fresh assembly: stash cross-call state in Tanglebeep.Dev.AssemblyEvaluator.Vars.
+# - Each call is a fresh assembly: stash cross-call state in Tangledeeper.Dev.AssemblyEvaluator.Vars.
 # - Only PUBLIC game/mod members are visible; reach internals via reflection.
 # Game folder: $TANGLEDEEP_GAME, else auto-located like the other scripts.
 set -euo pipefail
@@ -30,7 +30,7 @@ MANAGED="$GAME/Tangledeep_Data/Managed"
 CSC=$(ls -d "/c/Program Files/dotnet/sdk/"*/Roslyn/bincore/csc.dll 2>/dev/null | sort -V | tail -1)
 [ -n "$CSC" ] || { echo "eval.sh: Roslyn csc.dll not found in the .NET SDK" >&2; exit 1; }
 
-WORK="${TMPDIR:-/tmp}/tanglebeep-eval"
+WORK="${TMPDIR:-/tmp}/tangledeeper-eval"
 mkdir -p "$WORK"
 # Unique name per call: Mono caches loaded assemblies by name, so a reused name would re-run old code.
 NAME="tbeval_$(date +%s%N)"
@@ -53,7 +53,7 @@ EOF
 REFS=()
 for f in "$MANAGED"/*.dll; do REFS+=("-r:$(cygpath -w "$f")"); done
 for f in "$GAME"/BepInEx/core/0Harmony.dll "$GAME"/BepInEx/core/BepInEx.dll \
-         "$ROOT"/artifacts/bin/Tanglebeep/release/Tanglebeep.dll; do
+         "$ROOT"/artifacts/bin/Tangledeeper/release/Tangledeeper.dll; do
   [ -f "$f" ] && REFS+=("-r:$(cygpath -w "$f")")
 done
 

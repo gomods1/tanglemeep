@@ -22,17 +22,17 @@ if (-not (Test-TangledeepGameDir $Game)) {
 # --- Refuse to mix loaders / accessibility mods unless told to ---
 # A BepInEx 6 install (e.g. from another Tangledeep accessibility mod's release zip) has a
 # different core and doorstop target; copying BepInEx 5 over it leaves a broken mixed loader.
-# Another screen-reader plugin would fight Tanglebeep for speech and keys. Both are silent
+# Another screen-reader plugin would fight Tangledeeper for speech and keys. Both are silent
 # failures for a blind player, so stop and say exactly what to do.
 $CoreDir = "$Game\BepInEx\core"
 $problems = @()
 if ((Test-Path "$CoreDir\BepInEx.Unity.dll") -or (Test-Path "$CoreDir\BepInEx.Core.dll")) {
-    $problems += "BepInEx 6 is installed in $Game\BepInEx (Tanglebeep needs BepInEx 5)."
+    $problems += "BepInEx 6 is installed in $Game\BepInEx (Tangledeeper needs BepInEx 5)."
 }
 $OtherPlugins = @()
 if (Test-Path "$Game\BepInEx\plugins") {
     $OtherPlugins = Get-ChildItem "$Game\BepInEx\plugins" -Recurse -Filter *.dll -File |
-        Where-Object { $_.DirectoryName -notlike "*\plugins\Tanglebeep*" }
+        Where-Object { $_.DirectoryName -notlike "*\plugins\Tangledeeper*" }
 }
 foreach ($p in $OtherPlugins) {
     $problems += "Another plugin is installed: $($p.FullName)"
@@ -41,7 +41,7 @@ if ($problems.Count -gt 0 -and -not $Force) {
     Write-Host "Not installing yet:" -ForegroundColor Red
     $problems | ForEach-Object { Write-Host "  - $_" -ForegroundColor Red }
     Write-Host ""
-    Write-Host "Another accessibility mod (such as TangledeepAccess) would fight Tanglebeep for speech" -ForegroundColor Yellow
+    Write-Host "Another accessibility mod (such as TangledeepAccess) would fight Tangledeeper for speech" -ForegroundColor Yellow
     Write-Host "and keys. Move its files out of the game folder first: the BepInEx folder, winhttp.dll," -ForegroundColor Yellow
     Write-Host "doorstop_config.ini, and any Tolk/nvdaControllerClient DLLs it added. Then run this again." -ForegroundColor Yellow
     Write-Host "To install anyway, run: .\setup-bepinex.ps1 -Force" -ForegroundColor Yellow

@@ -1,4 +1,4 @@
-# build.ps1 - Build Tanglebeep and deploy the plugin DLL, its Core
+# build.ps1 - Build Tangledeeper and deploy the plugin DLL, its Core
 # dependency, and the self-contained Prism native runtime (prism.dll) into the
 # game's BepInEx\plugins folder.
 
@@ -34,16 +34,16 @@ if (-not (Test-Path "$Game\BepInEx\core\BepInEx.dll")) {
 }
 
 $PluginsDir  = "$Game\BepInEx\plugins"
-$ProjectDir  = "$PSScriptRoot\Tanglebeep"
+$ProjectDir  = "$PSScriptRoot\Tangledeeper"
 # UseArtifactsOutput (Directory.Build.props) routes output here:
 # artifacts\bin\<project>\<config-lowercased>\. Core.dll is copied in alongside.
-$BuildDir    = "$PSScriptRoot\artifacts\bin\Tanglebeep\release"
-$BuildOutput = "$BuildDir\Tanglebeep.dll"
+$BuildDir    = "$PSScriptRoot\artifacts\bin\Tangledeeper\release"
+$BuildOutput = "$BuildDir\Tangledeeper.dll"
 
 # --- Build ---
 if (-not $NoBuild) {
-    Write-Host "Building Tanglebeep (game: $Game)..." -ForegroundColor Cyan
-    dotnet build "$ProjectDir\Tanglebeep.csproj" -c Release
+    Write-Host "Building Tangledeeper (game: $Game)..." -ForegroundColor Cyan
+    dotnet build "$ProjectDir\Tangledeeper.csproj" -c Release
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Build FAILED." -ForegroundColor Red
         exit 1
@@ -56,12 +56,12 @@ if (-not (Test-Path $BuildOutput)) {
 }
 
 # --- Deploy into a dedicated subfolder so the mod's files stay grouped ---
-$Dest = "$PluginsDir\Tanglebeep"
+$Dest = "$PluginsDir\Tangledeeper"
 New-Item -ItemType Directory -Path $Dest -Force | Out-Null
 
 # The mod is a single managed assembly (Core sources compile straight in).
-Copy-Item "$BuildDir\Tanglebeep.dll" "$Dest\Tanglebeep.dll" -Force
-Write-Host "Deployed Tanglebeep.dll to $Dest" -ForegroundColor Green
+Copy-Item "$BuildDir\Tangledeeper.dll" "$Dest\Tangledeeper.dll" -Force
+Write-Host "Deployed Tangledeeper.dll to $Dest" -ForegroundColor Green
 
 # Prism native runtime, co-located with the plugin so NativeLoader can preload it
 # by full path. prism.dll is self-contained (screen-reader clients statically
