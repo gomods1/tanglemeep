@@ -20,7 +20,6 @@ namespace Tanglebeep.Controls {
         // the game). The hotbar drainer sits ABOVE this whole list (handled in RouteInGame before
         // the capture check), since its keys must survive even an overlay that owns input.
         private static readonly InputDrainer[] InGame = {
-            AutoWalkInputDrainer.Instance, // dormant unless a walk runs; then it owns every frame
             MenuInputDrainer.Instance,
             ExplorationCursorInputDrainer.Instance,
             ScannerInputDrainer.Instance,
@@ -39,6 +38,12 @@ namespace Tanglebeep.Controls {
             // Typing into a text box owns the whole keyboard, above everything (hotbar keys included —
             // digits are text while typing).
             if (Ui.TextEntryInputDrainer.Instance.Claim(suppressWhileHeld: false)) {
+                return false;
+            }
+
+            // A running autowalk owns every frame: any key cancels it (hotbar keys included, so Ctrl+1
+            // cannot fire an ability mid-walk), otherwise it takes its next step.
+            if (AutoWalkInputDrainer.Instance.Claim(suppressWhileHeld: false)) {
                 return false;
             }
 
