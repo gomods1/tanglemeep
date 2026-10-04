@@ -44,7 +44,7 @@ Many things have tooltips.  You read these with `k`.
 
 UIs are like Factorio Access for those who are familiar. For those who aren't, actions and the like often show up on rows adjacent to the item in a menu. That is, moving left and right is as possible as moving up and down.
 
-Finally, note that the main menu has some focus issues and text boxes do not work. This does not pose a major problem, as text boxes are used in very few places and we hack around setting your character's name. This will be fixed.
+To type text (your character's name, a pet's name), press Enter on the text box; see Typing Text below.
 
 
 ## Controls
@@ -264,9 +264,21 @@ Breeding (share a romantic meal with the keeper) lists your monsters; confirm on
 monster to select it, pick two, then "breed selected". With two chosen, the header
 reads each one's feelings toward the other and whether they're willing.
 
-Naming a newly tamed or bred monster uses a text box, which is not yet supported, so
-you can't type a custom name — but the naming prompt's "Random" and "That's the name!"
-buttons both work (the latter lets the keeper name it for you), so nothing blocks.
+Naming a newly tamed or bred monster uses a text box: press Enter on "text box" to type a
+name (see Typing Text below). The naming prompt's "Random" and "That's the name!" buttons
+work too (the latter lets the keeper name it for you).
+
+## Typing Text
+
+Wherever the game asks you to type — your character's name, a monster's name, any prompt
+with a text box — press Enter on it to start typing. The current text is read and starts
+selected, so typing replaces it; press right arrow first to keep it and add to its end.
+
+- Each letter you type is spoken. Hold shift for a capital. Digits, space, hyphen,
+  apostrophe and period also work.
+- Backspace deletes the last character and says which one.
+- Tab reads back everything typed so far.
+- Enter accepts the text; escape cancels and leaves the box as it was.
 
 ## Known Issues
 

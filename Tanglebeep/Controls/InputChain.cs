@@ -36,6 +36,12 @@ namespace Tanglebeep.Controls {
         public static bool RouteInGame(out bool flipBankTwo) {
             flipBankTwo = false;
 
+            // Typing into a text box owns the whole keyboard, above everything (hotbar keys included —
+            // digits are text while typing).
+            if (Ui.TextEntryInputDrainer.Instance.Claim(suppressWhileHeld: false)) {
+                return false;
+            }
+
             // Top priority, always: the hotbar READ keys (backtick / Ctrl+backtick) work even while a
             // full-screen overlay owns input — so the player can check a bar before assigning a skill
             // in the slot sheet. Offered before the capture check; claims only its read keys.
@@ -81,6 +87,9 @@ namespace Tanglebeep.Controls {
         /// auto-repeats, so we keep suppressing while a nav key is held.
         /// </summary>
         public static bool RouteTitle() {
+            if (Ui.TextEntryInputDrainer.Instance.Claim(suppressWhileHeld: false)) {
+                return false; // typing into a text box (the character name) owns the keyboard
+            }
             return !MenuInputDrainer.Instance.Claim(suppressWhileHeld: true);
         }
     }

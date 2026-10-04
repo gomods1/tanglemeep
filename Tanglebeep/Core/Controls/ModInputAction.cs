@@ -150,6 +150,15 @@ namespace Tanglebeep.Controls {
         // player pressed any key.
         AutoWalkStep,
         AutoWalkCancel,
+
+        // Text entry (typing a name into a game text box): one typed character (in Dx), delete the
+        // last, read back the whole text, accept, cancel.
+        TextChar,
+        TextBackspace,
+        TextReadAll,
+        TextKeep,
+        TextCommit,
+        TextCancel,
     }
 
     /// <summary>

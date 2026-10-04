@@ -85,8 +85,8 @@ namespace Tanglebeep.Overlays {
             if (textboxOn) {
                 builder.AddClickable(
                     ControlId.Structural("dlgtextbox"),
-                    ctx => ctx.Message.Fragment(ModStrings.TextBox),
-                    (ctx, mods) => ctx.Message.Fragment(ModStrings.TextBoxUnsupported)
+                    ctx => ctx.Message.Fragment(ModStrings.TextBox).ListItem(UIManagerScript.genericTextInputField.text),
+                    (ctx, mods) => TextEntry.Begin(UIManagerScript.genericTextInputField, ModStrings.TextBox, ctx.Message)
                 );
             }
 
@@ -188,6 +188,11 @@ namespace Tanglebeep.Overlays {
             }
             string body = GameLabelReader.Clean(text.text);
             return !string.IsNullOrEmpty(body) && body != "(ok)";
+        }
+
+        /// <summary>The open dialog's cleaned body text, or null.</summary>
+        public static string CurrentBody() {
+            return ReadBody();
         }
 
         private static string ReadBody() {

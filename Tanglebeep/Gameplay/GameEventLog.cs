@@ -54,9 +54,17 @@ namespace Tanglebeep.Gameplay {
                 return null;
             }
 
+            // The game echoes some dialogs into the log (tutorial tips, story lines). The dialog overlay
+            // already reads the body, so an identical log line is not spoken again (it stays in history).
+            string dialogBody = UIManagerScript.dialogBoxOpen ? Overlays.OwnedChoices.CurrentBody() : null;
+
             var message = new MessageBuilder();
             while (Pending.Count > 0) {
-                message.Fragment(Pending.Dequeue());
+                string line = Pending.Dequeue();
+                if (dialogBody != null && string.Equals(line.Trim(), dialogBody.Trim())) {
+                    continue;
+                }
+                message.Fragment(line);
             }
 
             return message;

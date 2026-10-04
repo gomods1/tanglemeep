@@ -105,6 +105,63 @@ namespace Tanglebeep.Controls {
 
 
         /// <summary>
+        /// Text entry (<see cref="Ui.TextEntry"/>), consulted only while an edit is active, when it owns
+        /// the whole keyboard: letters (Shift = capital), digits, space, hyphen, apostrophe and period
+        /// type; Backspace deletes; Right arrow (or End) keeps the existing text to add to it; Enter
+        /// accepts; Escape cancels; Tab (or Ctrl+K) reads back the text.
+        /// </summary>
+        public static ModInputAction? TextEdit() {
+            bool shift = KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift);
+            bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
+            if (KeyState.Down(KeyCode.Return) || KeyState.Down(KeyCode.KeypadEnter)) {
+                return ModInputAction.Of(ModInputKind.TextCommit);
+            }
+            if (KeyState.Down(KeyCode.Escape)) {
+                return ModInputAction.Of(ModInputKind.TextCancel);
+            }
+            if (KeyState.Down(KeyCode.Backspace)) {
+                return ModInputAction.Of(ModInputKind.TextBackspace);
+            }
+            if (KeyState.Down(KeyCode.Tab) || (ctrl && KeyState.Down(KeyCode.K))) {
+                return ModInputAction.Of(ModInputKind.TextReadAll);
+            }
+            if (KeyState.Down(KeyCode.RightArrow) || KeyState.Down(KeyCode.End)) {
+                return ModInputAction.Of(ModInputKind.TextKeep);
+            }
+            if (ctrl) {
+                return null;
+            }
+            for (KeyCode k = KeyCode.A; k <= KeyCode.Z; k++) {
+                if (KeyState.Down(k)) {
+                    char c = (char)('a' + (k - KeyCode.A));
+                    return TextChar(shift ? char.ToUpperInvariant(c) : c);
+                }
+            }
+            for (KeyCode k = KeyCode.Alpha0; k <= KeyCode.Alpha9; k++) {
+                if (KeyState.Down(k)) {
+                    return TextChar((char)('0' + (k - KeyCode.Alpha0)));
+                }
+            }
+            if (KeyState.Down(KeyCode.Space)) {
+                return TextChar(' ');
+            }
+            if (KeyState.Down(KeyCode.Minus)) {
+                return TextChar('-');
+            }
+            if (KeyState.Down(KeyCode.Quote)) {
+                return TextChar('\'');
+            }
+            if (KeyState.Down(KeyCode.Period)) {
+                return TextChar('.');
+            }
+            return null;
+        }
+
+        private static ModInputAction TextChar(char c) {
+            return new ModInputAction { Kind = ModInputKind.TextChar, Dx = c };
+        }
+
+        /// <summary>
         /// Free-play query hotkeys, the gameplay drainer's set: S reads the player's own tile, Y
         /// status, apostrophe repeat. Cursor reads (K) live with the cursor drainer in
         /// <see cref="CursorKeys"/>; the hotbar keys live in <see cref="Hotbar"/>, claimed by a

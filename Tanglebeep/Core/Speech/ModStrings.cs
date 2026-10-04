@@ -205,11 +205,28 @@ namespace Tanglebeep.Speech {
             return "amount " + value;
         }
 
-        /// <summary>The (deferred) free-text entry control's label.</summary>
+        /// <summary>The free-text entry control's label (Enter on it starts typing).</summary>
         public const string TextBox = "text box";
 
-        /// <summary>Spoken when the player activates a text-entry control we cannot yet drive.</summary>
-        public const string TextBoxUnsupported = "text boxes not yet supported";
+        /// <summary>Spoken when a text box is not available to edit right now.</summary>
+        public const string TextBoxUnsupported = "text box not available";
+
+        // --- Text entry (typing into a game text box) -----------------------------------------
+
+        public const string Editing = "editing";
+        public const string Blank = "blank";
+        public const string Space = "space";
+        public const string Deleted = "deleted";
+        public const string Cleared = "cleared";
+        public const string EndOfText = "end of text";
+        public const string TextFull = "full";
+        public const string EditCancelled = "cancelled";
+        public const string NameField = "name";
+        public const string WorldSeed = "world seed";
+
+        /// <summary>Spoken once when typing starts.</summary>
+        public const string TextEntryHint =
+            "type to replace, right arrow to add to it instead, Enter to accept, Escape to cancel, Tab to read back";
 
         /// <summary>The dialog portrait/illustration control's label (no description yet).</summary>
         public const string Image = "image";

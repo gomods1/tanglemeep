@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Tanglebeep.Focus;
+using Tanglebeep.Speech;
 using Tanglebeep.Ui;
 using TMPro;
 
@@ -8,7 +9,7 @@ namespace Tanglebeep.Overlays {
     /// The "begin" screen after name entry (NAMEINPUT, name confirmed and ready to go). The game
     /// models it as an integer-indexed 3-option list (not a UIObject graph), so we own it as a
     /// vertical menu whose nodes call the game's own action directly: Begin game, Go back, World
-    /// seed (read-only here; typing a seed is deferred — empty means a random seed).
+    /// seed (Enter types one via <see cref="TextEntry"/>; empty means a random seed).
     /// </summary>
     internal sealed class BeginScreenOverlay : IUiOverlay {
         private static readonly AccessTools.FieldRef<CharCreation, TextMeshProUGUI> LabelBeginGame =
@@ -46,9 +47,11 @@ namespace Tanglebeep.Overlays {
             string seed = cc != null && cc.worldSeedInput != null
                 ? GameLabelReader.Clean(cc.worldSeedInput.text)
                 : null;
-            builder.AddLabel(
+            // Enter on the seed types one (TextEntry); left empty, the game rolls a random seed.
+            builder.AddClickable(
                 ControlId.Structural("seed"),
-                ctx => ctx.Message.Fragment("World seed, " + (seed ?? "random"))
+                ctx => ctx.Message.Fragment("World seed, " + (seed ?? "random")),
+                (ctx, mods) => TextEntry.Begin(cc?.worldSeedInput, ModStrings.WorldSeed, ctx.Message)
             );
 
             builder.CaptureInput();
