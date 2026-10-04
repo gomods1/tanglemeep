@@ -19,7 +19,9 @@ And finally this isn't complete.  The game is playable but not everything works 
 
 ## Installing
 
-You need the .NET CLI and Tangledeep through Steam or GOG.  After that run build.ps1 to install the mod.
+You need the .NET CLI and Tangledeep through Steam or GOG.  After that run setup-bepinex.ps1 once (it installs the BepInEx mod loader into the game), then build.ps1 to build and install the mod. Run build.ps1 again whenever you update the mod; run setup-bepinex.ps1 again if a game update removes BepInEx.
+
+Tanglebeep cannot share the game with another accessibility mod such as TangledeepAccess (they fight over speech and keys, and TangledeepAccess uses a different BepInEx version). setup-bepinex.ps1 checks for this and tells you what to move out of the game folder first.
 
 If this doesn't work tell me why and I'll look into it. That script should find your game as long as it was installed through Steam or GOG, build the mod, and then install it.
 
