@@ -463,6 +463,32 @@ namespace Tanglebeep.Gameplay {
         }
 
         /// <summary>
+        /// Make <paramref name="actor"/> the selection, silently — used when an autowalk stops for
+        /// something (an enemy came into view, explore found an item), so Ctrl+Home walks to it and
+        /// Shift+Home examines it without paging the scanner. Switches to the Visible view when the
+        /// actor is in sight, else All. No-op if the actor is not in the (rescanned) snapshot.
+        /// </summary>
+        public static void Select(Actor actor) {
+            HeroPC hero = GameMasterScript.heroPCActor;
+            if (hero == null || actor == null || MapMasterScript.activeMap == null) {
+                return;
+            }
+
+            DoRescan(hero);
+            string key = "actor:" + actor.actorUniqueID;
+            HashSet<int> live = LiveIds();
+            foreach (ScanCategory category in new[] { ScanCategory.Visible, ScanCategory.All }) {
+                foreach (ScanFeature f in View(category, live)) {
+                    if (f.Key == key) {
+                        _category = category;
+                        _selected = f;
+                        return;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// Walk the hero to the selected feature (Ctrl+Home) — its nearest point, approached to an
         /// adjacent tile when something stands on it. See <see cref="AutoWalk"/>.
         /// </summary>
@@ -484,7 +510,9 @@ namespace Tanglebeep.Gameplay {
             ScanFeature selected = _selected;
             bool visibleView = _category == ScanCategory.Visible;
             selected.ReferencePoint(hero.GetPos(), visibleView, out Vector2 target);
-            return AutoWalk.Start(target, m => selected.Speak(m, hero, map, visibleView));
+            // A creature (or anything that can move) is followed: its live position is the goal.
+            Actor actor = selected is ActorFeature af ? map.FindActorByID(af.ActorId) : null;
+            return AutoWalk.Start(target, m => selected.Speak(m, hero, map, visibleView), actor);
         }
 
         /// <summary>

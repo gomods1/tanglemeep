@@ -178,6 +178,7 @@ if ($SaveSlot -ge 0) {
         for ($i = 0; $i -lt 90; $i++) {
             $resp = curl.exe -s -X POST http://127.0.0.1:8770/loadsave --data-binary "$SaveSlot"
             if ($resp -like "loaded*") { Write-Host $resp -ForegroundColor Green; $loaded = $true; break }
+            if ($resp -like "*no save*") { break }  # empty slot: retrying cannot help
             Start-Sleep -Seconds 1
         }
         if (-not $loaded) {

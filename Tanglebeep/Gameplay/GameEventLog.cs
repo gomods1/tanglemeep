@@ -23,6 +23,9 @@ namespace Tanglebeep.Gameplay {
     internal static class GameEventLog {
         private static readonly Queue<string> Pending = new Queue<string>();
 
+        // Shortest log line treated as an echo of the open dialog (see DrainToMessage).
+        private const int MinEchoLength = 20;
+
         // Browsable history of captured lines (oldest first), capped so a long session does not grow
         // unbounded, and the cursor the player scrolls through it with. -1 = empty.
         private const int HistoryCap = 100;
@@ -54,14 +57,17 @@ namespace Tanglebeep.Gameplay {
                 return null;
             }
 
-            // The game echoes some dialogs into the log (tutorial tips, story lines). The dialog overlay
-            // already reads the body, so an identical log line is not spoken again (it stays in history).
+            // The game echoes some dialogs into the log (tutorial tips, story lines), split into one
+            // line per sentence or two. The dialog overlay already reads the body, so a log line the
+            // open dialog's body contains is not spoken again (it stays in history). Short lines are
+            // always spoken: a generic "Done." could appear inside an unrelated body by chance.
             string dialogBody = UIManagerScript.dialogBoxOpen ? Overlays.OwnedChoices.CurrentBody() : null;
 
             var message = new MessageBuilder();
             while (Pending.Count > 0) {
                 string line = Pending.Dequeue();
-                if (dialogBody != null && string.Equals(line.Trim(), dialogBody.Trim())) {
+                string trimmed = line.Trim();
+                if (dialogBody != null && trimmed.Length >= MinEchoLength && dialogBody.Contains(trimmed)) {
                     continue;
                 }
                 message.Fragment(line);

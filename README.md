@@ -106,6 +106,9 @@ how it ended. It stops by itself:
   character ("found Sparkling Treasure, 3 left") — and says "nothing left to explore that you
   can reach" when the floor is done. Press n again to keep exploring.
 
+When a walk stops for an enemy or a find, that thing becomes the scanner's selection, so
+ctrl + home walks straight to it and shift + home examines it.
+
 Press any key to stop a walk yourself. Routes only use ground you have already seen (in town,
 where the whole map is shown, that is everywhere), go around solid objects and creatures, and
 strongly avoid lava, electrified floors and lasers.

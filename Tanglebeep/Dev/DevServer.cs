@@ -347,6 +347,12 @@ namespace Tanglebeep.Dev {
                 return "[bad slot] body must be an integer save slot index (default 0)\n";
             }
 
+            // A slot with no save file would start a load that never completes; refuse up front.
+            string savePath = OnMainThread(() => Path.Combine(CustomAlgorithms.GetPersistentDataPath(), "savedGame" + slot + ".xml"));
+            if (!File.Exists(savePath)) {
+                return "[no save] slot " + slot + " is empty (" + savePath + ")\n";
+            }
+
             string kick = OnMainThread(() => {
                 // The pre-title Display Settings dialog blocks every launch until its "show at next
                 // launch" box is cleared. Press its PLAY button and let the caller retry.

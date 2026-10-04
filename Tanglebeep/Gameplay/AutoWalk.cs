@@ -71,6 +71,9 @@ namespace Tanglebeep.Gameplay {
         // cannot loop on a frontier it can never clear.
         private static HashSet<int> _exhausted;
         private static Vector2 _goal;
+        // The actor being walked to, when the target is one: its live position is the goal each step,
+        // so a wandering monster or NPC is followed rather than its starting tile.
+        private static Actor _follow;
         private static bool _stopAdjacent;
         private static Map _map;
         private static float _startHealth;
@@ -86,7 +89,7 @@ namespace Tanglebeep.Gameplay {
         /// <summary>Begin walking to <paramref name="goal"/>. Speaks "walking to" followed by the target
         /// description <paramref name="describeTarget"/> appends (name and offset); when the walk cannot
         /// start, speaks the reason instead.</summary>
-        public static MessageBuilder Start(Vector2 goal, System.Action<MessageBuilder> describeTarget) {
+        public static MessageBuilder Start(Vector2 goal, System.Action<MessageBuilder> describeTarget, Actor follow = null) {
             HeroPC hero = GameMasterScript.heroPCActor;
             Map map = MapMasterScript.activeMap;
             if (hero == null || map == null) {
@@ -116,6 +119,7 @@ namespace Tanglebeep.Gameplay {
             }
 
             _exploring = false;
+            _follow = follow;
             Begin(hero, map);
             Util.Log.Info("autowalk: start " + at + " -> " + goal + (_stopAdjacent ? " (stop adjacent)" : ""));
 
@@ -150,6 +154,7 @@ namespace Tanglebeep.Gameplay {
             }
 
             _exploring = true;
+            _follow = null;
             _exhausted = new HashSet<int>();
             if (ExploreStep(hero) == null) {
                 _exploring = false;
@@ -203,15 +208,21 @@ namespace Tanglebeep.Gameplay {
                 MessageBuilder m = Stop(ModStrings.WalkHostileSeen);
                 m.ListItem(GameLabelReader.Clean(newHostile.displayName))
                     .Fragment(GridDirection.Offset((int)(newHostile.GetPos().x - hero.GetPos().x), (int)(newHostile.GetPos().y - hero.GetPos().y)));
+                Scanner.Select(newHostile); // Ctrl+Home now walks to it, Shift+Home examines it
                 return m;
             }
 
             if (_exploring) {
                 Poi found;
                 if (NewPoi(hero, out found)) {
+                    Scanner.Select(found.Handle as Actor);
                     return Stop(ModStrings.ExploreFound).Fragment(found.Name)
                         .Fragment(GridDirection.Offset((int)(found.Pos.x - hero.GetPos().x), (int)(found.Pos.y - hero.GetPos().y)));
                 }
+            }
+
+            if (_follow != null && !ActorPresence.IsGone(_follow) && MapMasterScript.activeMap == _map) {
+                _goal = _follow.GetPos();
             }
 
             Vector2 at = hero.GetPos();
@@ -272,6 +283,7 @@ namespace Tanglebeep.Gameplay {
             }
             _active = false;
             _exploring = false;
+            _follow = null;
             _hostilesKnown = null;
             _seenPois = null;
             _exhausted = null;

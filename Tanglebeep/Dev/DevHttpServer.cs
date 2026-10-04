@@ -36,23 +36,34 @@ namespace Tanglebeep.Dev {
             _thread.Start();
         }
 
+        // Each connection is served on the thread pool, so a long blocking request (/loadsave waits up
+        // to a minute for a load) never starves the others — /health and /speech stay answerable.
         private void Loop() {
             while (_running) {
-                TcpClient client = null;
+                TcpClient client;
                 try {
                     client = _listener.AcceptTcpClient();
-                    Handle(client);
                 } catch (Exception e) {
                     if (_running) {
                         Log.Warn("dev http: " + e.Message);
                     }
-                } finally {
-                    if (client != null) {
-                        try {
-                            client.Close();
-                        } catch {
-                        }
-                    }
+                    continue;
+                }
+                ThreadPool.QueueUserWorkItem(_ => Serve(client));
+            }
+        }
+
+        private void Serve(TcpClient client) {
+            try {
+                Handle(client);
+            } catch (Exception e) {
+                if (_running) {
+                    Log.Warn("dev http: " + e.Message);
+                }
+            } finally {
+                try {
+                    client.Close();
+                } catch {
                 }
             }
         }
