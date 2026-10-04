@@ -47,6 +47,10 @@ namespace Tanglebeep.Dev {
                     }
                     ums.CursorConfirm();
                     return "confirm -> CursorConfirm()\n";
+                case "up" when SlotScreen():
+                    return MoveSlot(-1);
+                case "down" when SlotScreen():
+                    return MoveSlot(1);
                 case "up":
                     return Move(Up, "up");
                 case "right":
@@ -74,6 +78,31 @@ namespace Tanglebeep.Dev {
 
         private static readonly HarmonyLib.AccessTools.FieldRef<TitleScreenScript, int> ActiveSlot =
             HarmonyLib.AccessTools.FieldRefAccess<TitleScreenScript, int>("idxActiveSaveSlotInMenu");
+
+        // The save-slot screen's own slot cursor (not uiObjectFocus), outside its page buttons.
+        private static bool SlotScreen() {
+            return TitleScreenScript.CreateStage == CreationStages.SELECTSLOT
+                && TitleScreenScript.titleScreenSingleton != null
+                && !TitleScreenScript.cursorIsOnChangePages;
+        }
+
+        // Move the slot cursor the way TitleScreenScript's slot-selection input does for a north/south
+        // press: step the index, let the game wrap it within the page (or hop to the page buttons), then
+        // clamp and refresh the cursor — the mod's slot reader then speaks the new slot.
+        private static string MoveSlot(int delta) {
+            TitleScreenScript title = TitleScreenScript.titleScreenSingleton;
+            int prevModIndex = ActiveSlot(title) % 3;
+            ActiveSlot(title) += delta;
+            HarmonyLib.AccessTools.Method(typeof(TitleScreenScript), "CheckForWrappingOfActiveIndex")
+                .Invoke(title, new object[] { prevModIndex });
+            UIManagerScript.PlayCursorSound("Move");
+            if (!TitleScreenScript.cursorIsOnChangePages) {
+                ActiveSlot(title) = UnityEngine.Mathf.Clamp(ActiveSlot(title), 0, 14);
+                HarmonyLib.AccessTools.Method(typeof(TitleScreenScript), "UpdateCursorDuringSlotSelection")
+                    .Invoke(title, null);
+            }
+            return "slot cursor -> " + ActiveSlot(title) + (TitleScreenScript.cursorIsOnChangePages ? " (page buttons)" : "") + "\n";
+        }
 
         private static string InjectUgui(string verb) {
             var es = UnityEngine.EventSystems.EventSystem.current;

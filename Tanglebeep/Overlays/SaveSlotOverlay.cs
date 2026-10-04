@@ -31,6 +31,9 @@ namespace Tanglebeep.Overlays {
 
         public OverlayId Id => OverlayId.SaveSlot;
 
+        // The prompt already spoken on this visit to the screen (null = not yet).
+        private static string _promptSpoken;
+
         /// <summary>
         /// Active only on the title-screen save-slot stage (gating on titleScreenGMS as the
         /// game itself does, so a stale CreateStage can never shadow in-game speech). While the
@@ -48,6 +51,7 @@ namespace Tanglebeep.Overlays {
                 GameMasterScript.gmsSingleton != null
                 && GameMasterScript.gmsSingleton.titleScreenGMS;
             if (!onTitle || TitleScreenScript.CreateStage != CreationStages.SELECTSLOT) {
+                _promptSpoken = null; // left the screen: the next visit announces its prompt again
                 return OverlayResult.Inactive;
             }
 
@@ -81,9 +85,18 @@ namespace Tanglebeep.Overlays {
                 return;
             }
 
-            // The index in the structural key makes moving slots change the node => re-speak.
+            // The index in the structural key makes moving slots change the node => re-speak. The
+            // screen's prompt ("Select a save slot to use for your new character" vs "...to continue")
+            // says which flow this is, so it leads the first slot read after the screen opens.
             ControlId slotId = ControlId.Structural("saveslot:" + block.slotIndex);
-            builder.AddLabel(slotId, ctx => ReadSlot(ctx.Message, block));
+            string prompt = OwnedChoices.CurrentBody();
+            builder.AddLabel(slotId, ctx => {
+                if (!string.IsNullOrEmpty(prompt) && prompt != _promptSpoken) {
+                    _promptSpoken = prompt;
+                    ctx.Message.Fragment(prompt);
+                }
+                ReadSlot(ctx.Message, block);
+            });
             builder.SetStart(slotId);
         }
 
