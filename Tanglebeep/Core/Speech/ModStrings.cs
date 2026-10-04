@@ -458,6 +458,11 @@ namespace Tanglebeep.Speech {
         public const string ModifyItemAction = "modify item";
         public const string ExitDreamAction = "exit";
 
+        // The icon-only labels on the Item Dream results screen, spoken before each number.
+        public const string XpIcon = "XP";
+        public const string JpIcon = "JP";
+        public const string GoldIcon = "gold";
+
         // --- Autowalk -------------------------------------------------------------------------
 
         public const string WalkingTo = "walking to";

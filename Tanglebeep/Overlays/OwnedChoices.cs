@@ -198,7 +198,34 @@ namespace Tanglebeep.Overlays {
         private static string ReadBody() {
             DialogBoxScript dbs = UIManagerScript.myDialogBoxComponent;
             TMPro.TextMeshProUGUI text = dbs != null ? dbs.GetDialogText() : null;
-            return text != null ? GameLabelReader.Clean(text.text) : null;
+            return text != null ? GameLabelReader.Clean(LabelIcons(text.text)) : null;
+        }
+
+        // Some dialogs label a number with an inline icon only (a TMP <sprite=N>), which cleaning strips,
+        // leaving bare numbers. Sprite indices mean different things in different texts (0-5 are the
+        // damage-type icons elsewhere), so icons are named per conversation, from its own data: the
+        // Item Dream results lead with <sprite=6> XP, <sprite=5> JP and <sprite=7> gold.
+        private static readonly Dictionary<string, Dictionary<string, string>> IconWords =
+            new Dictionary<string, Dictionary<string, string>> {
+                {
+                    "dream_results", new Dictionary<string, string> {
+                        { "<sprite=6>", ModStrings.XpIcon },
+                        { "<sprite=5>", ModStrings.JpIcon },
+                        { "<sprite=7>", ModStrings.GoldIcon },
+                    }
+                },
+            };
+
+        private static string LabelIcons(string raw) {
+            string conversation = UIManagerScript.currentConversation?.refName;
+            Dictionary<string, string> words;
+            if (raw == null || conversation == null || !IconWords.TryGetValue(conversation, out words)) {
+                return raw;
+            }
+            foreach (KeyValuePair<string, string> kv in words) {
+                raw = raw.Replace(kv.Key, ", " + kv.Value + " ");
+            }
+            return System.Text.RegularExpressions.Regex.Replace(raw, @"\s+,", ",");
         }
 
         // Activate a specific choice by driving the game's own dialog confirm on it: focus the button

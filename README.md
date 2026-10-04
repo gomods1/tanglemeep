@@ -284,17 +284,6 @@ selected, so typing replaces it; press right arrow first to keep it and add to i
 - Tab reads back everything typed so far.
 - Enter accepts the text; escape cancels and leaves the box as it was.
 
-## Known Issues
-
-- **Item Dream results — the first three numbers are unlabeled.** When you finish an
-  Item Dream, the results screen opens with a row of three bare numbers before the
-  labeled stats (Fountains Found, Items Looted, Goldfrogs Caught). In order they are the
-  **XP**, **JP**, and **gold** you earned in the dream — the game labels them with icons
-  instead of words, and the mod can't read an icon, so only the numbers come through. The
-  rest of the screen (the rewards above, the new mod and item name below) reads correctly.
-  This icon-instead-of-text case is rare; most screens already read right, so it is left
-  as-is for now.
-
 ## Game Bugs
 
 These are bugs in vanilla Tangledeep itself, not in the mod. They are documented here
