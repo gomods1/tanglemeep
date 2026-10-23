@@ -22,7 +22,7 @@ namespace Tangledeeper.Tests.Ui {
 
         [Fact]
         public void TopOfStackWins() {
-            var bottom = new RefOverlay(OverlayId.Unsupported);
+            var bottom = new RefOverlay(OverlayId.Fallback);
             bottom.Items.Add((new object(), "bottom"));
             var top = new RefOverlay(OverlayId.Inventory);
             top.Items.Add((new object(), "top"));
@@ -36,7 +36,7 @@ namespace Tangledeeper.Tests.Ui {
 
         [Fact]
         public void InactiveHandlersAreSkipped() {
-            var overlay = new RefOverlay(OverlayId.Unsupported);
+            var overlay = new RefOverlay(OverlayId.Fallback);
             overlay.Items.Add((new object(), "generic"));
 
             var d = new OverlayDispatcher();
@@ -51,7 +51,7 @@ namespace Tangledeeper.Tests.Ui {
         public void ThrowingHandlerIsSkippedSoLowerOverlaysStillSpeak() {
             // A handler above reads state that does not exist in this scene and throws every tick
             // (OptionsOverlay at the title screen once did). The overlay below must still win.
-            var overlay = new RefOverlay(OverlayId.Unsupported);
+            var overlay = new RefOverlay(OverlayId.Fallback);
             overlay.Items.Add((new object(), "title menu"));
 
             var d = new OverlayDispatcher();

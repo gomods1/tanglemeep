@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HarmonyLib;
 using Tangledeeper.Focus;
+using Tangledeeper.Speech;
 using Tangledeeper.Ui;
 
 namespace Tangledeeper.Overlays {
@@ -21,6 +22,10 @@ namespace Tangledeeper.Overlays {
     /// description and plays the move sound). Activating an unlocked job runs the game's own
     /// <c>SelectJob</c> + <c>ConfirmJobSelection</c>, advancing to feat select exactly as the game
     /// would; activating a locked one is a no-op beyond the game's own mystery-job feedback.</para>
+    ///
+    /// <para>The same screen is the in-game job change (the healer, or a job change scroll): there
+    /// the header adds the healer's price, each job adds its banked JP as the game's own readout
+    /// does, the hero's current job is marked and refused, and confirming changes the job.</para>
     /// </summary>
     internal sealed class JobGridOverlay : IUiOverlay {
         // jobEnumOrder maps a button slot to a CharacterJobs enum value; it is private static.
@@ -33,25 +38,45 @@ namespace Tangledeeper.Overlays {
 
         public OverlayId Id => OverlayId.JobGrid;
 
+        /// <summary>
+        /// The grid is up during character creation (title context, <c>JOBSELECT</c> stage) and in
+        /// game when the healer's "change job" (or a job-change scroll) reopens the same
+        /// <c>CharCreation</c> screen. The title gate keeps the stale creation flags the game leaves
+        /// set after a run starts from claiming other title stages.
+        /// </summary>
         public OverlayResult Handler() {
-            bool onTitle = GameMasterScript.gmsSingleton != null
-                && GameMasterScript.gmsSingleton.titleScreenGMS;
-            return onTitle
-                && TitleScreenScript.CreateStage == CreationStages.JOBSELECT
-                && CharCreation.creationActive
+            if (!CharCreation.creationActive || GameMasterScript.gmsSingleton == null) {
+                return OverlayResult.Inactive;
+            }
+
+            bool onTitle = GameMasterScript.gmsSingleton.titleScreenGMS;
+            return !onTitle || TitleScreenScript.CreateStage == CreationStages.JOBSELECT
                 ? OverlayResult.Active(this)
                 : OverlayResult.Inactive;
         }
 
+        /// <summary>In game this grid changes the hero's job rather than picking a starting one.</summary>
+        private static bool ChangingJob() {
+            return GameMasterScript.actualGameStarted && GameMasterScript.heroPCActor != null;
+        }
+
         public void Build(IOverlayBuilder builder) {
             // The game's own prompt for this screen, not a mod-authored one. A no-op on Enter so
-            // this header line never confirms a default through the game.
+            // this header line never confirms a default through the game. When the healer charges
+            // for the change, the cost follows, worded exactly as the healer's dialog option.
             builder.AddClickable(
                 ControlId.Structural("jobgrid:instructions"),
                 ctx => {
                     string prompt = GameLabelReader.Clean(StringManager.GetString("ui_btn_selectjob"));
                     if (!string.IsNullOrEmpty(prompt)) {
                         ctx.Message.Fragment(prompt);
+                    }
+
+                    if (ChangingJob() && GameMasterScript.jobChangeFromNPC) {
+                        ctx.Message.Fragment(GameLabelReader.Clean(
+                            StringManager.GetString("dialog_changejob") + " ("
+                            + GameMasterScript.GetJobChangeCost()
+                            + StringManager.GetLocalizedSymbol(AbbreviatedSymbols.GOLD) + ")"));
                     }
                 },
                 (ctx, mods) => { }
@@ -91,24 +116,41 @@ namespace Tangledeeper.Overlays {
                 builder.AddClickable(
                     ControlId.Referenced(buttons[i], "jobgrid:job:" + idx),
                     ctx => {
+                        if (IsCurrentJob(order[idx])) {
+                            ctx.Message.Fragment(ModStrings.CurrentJob);
+                        }
+
                         string label = JobReadout(order, idx);
                         if (!string.IsNullOrEmpty(label)) {
                             ctx.Message.Fragment(label);
                         }
                     },
-                    (ctx, mods) => SelectJob(idx)
+                    (ctx, mods) => SelectJob(ctx, order, idx)
                 );
             }
         }
 
+        private static bool IsCurrentJob(int jobEnum) {
+            return ChangingJob() && (int)GameMasterScript.heroPCActor.myJob.jobEnum == jobEnum;
+        }
+
         /// <summary>
         /// Run the game's own selection for the job at <paramref name="idx"/>. For an unlocked job
-        /// this sets it and confirms straight through to feat select; for a locked one SelectJob
-        /// only shows the mystery-job feedback and leaves jobSelected false, so we never confirm.
+        /// this sets it and confirms straight through — to feat select in creation, or to the job
+        /// change itself in game; for a locked one SelectJob only shows the mystery-job feedback and
+        /// leaves jobSelected false, so we never confirm. The hero's current job is refused up front
+        /// with the game's error sound: the game's own refusal would leave the job half-selected, so
+        /// the next Escape would only deselect instead of leaving the screen.
         /// </summary>
-        private static void SelectJob(int idx) {
+        private static void SelectJob(OverlayCtx ctx, int[] order, int idx) {
             CharCreation cc = CharCreation.singleton;
             if (cc == null) {
+                return;
+            }
+
+            if (IsCurrentJob(order[idx])) {
+                UIManagerScript.PlayCursorSound("Error");
+                ctx.Message.Fragment(ModStrings.CurrentJob);
                 return;
             }
 
@@ -127,7 +169,18 @@ namespace Tangledeeper.Overlays {
 
             CharacterJobData data = CharacterJobData.GetJobDataByEnum(jobEnum);
             // Null while masterJobList is still loading; a later tick re-speaks once it is ready.
-            return data != null ? GameLabelReader.Clean(data.GetFullJobReadout("")) : null;
+            return data != null ? GameLabelReader.Clean(data.GetFullJobReadout(UnspentJp(jobEnum))) : null;
+        }
+
+        /// <summary>In game, the JP the hero has banked in a job, worded as the game's own readout
+        /// suffix (HoverJobInfo); empty in creation or when there is none.</summary>
+        private static string UnspentJp(int jobEnum) {
+            if (!ChangingJob()) {
+                return "";
+            }
+
+            int jp = (int)GameMasterScript.heroPCActor.jobJP[jobEnum];
+            return jp > 0 ? " (" + StringManager.GetString("ui_unspent_jp") + ": " + jp + ")" : "";
         }
 
         private static bool IsUnlocked(int jobEnum) {

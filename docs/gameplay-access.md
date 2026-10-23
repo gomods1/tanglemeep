@@ -15,9 +15,12 @@ topmost active overlay each frame, builds its control graph, reconciles focus, a
 Priority is **reverse registration order** (last registered wins). Current stack, low to
 high (`Plugin.Awake`):
 
-1. `UnsupportedOverlay` — the fallback for any legacy `uiObjectFocus` screen without a
-   bespoke overlay. A single owned node that announces "Unsupported menu" and captures input
-   (navigation keys swallowed, others pass through so the player can back out).
+1. `FallbackOverlay` — the reader for any game screen without a dedicated overlay. It does
+   not capture input: the game drives the screen with its own keys, and the overlay follows
+   the validated game focus and speaks the focused control (its label, the item/ability it
+   holds, or its object name). While a game window is open and no overlay captures, the
+   in-game input chain keeps the mod's free-play drainers dormant. Each screen it reads is
+   logged once, so screens that deserve a dedicated overlay show up in the log.
 2. `DialogOverlay` — the in-game modal dialog box (NPC dialogue, story intros, yes/no
    prompts). An owned vertical menu of the body plus one node per choice (via `OwnedChoices`).
 3. Title-screen overlays, each gated to title context and to its exact stage:
@@ -29,7 +32,10 @@ high (`Plugin.Awake`):
    they win on their own screens.
 4. In-game panel overlays, each claiming only its own screen and running its own captured
    cursor: `InventoryOverlay` (I), `SkillSheetOverlay` (J), `EquipmentOverlay` (E),
-   `ShopOverlay` (merchant/banker), `CharacterSheetOverlay` (C), `OptionsOverlay` (Esc menu).
+   `ShopOverlay` (merchant/banker), `CharacterSheetOverlay` (C), `OptionsOverlay` (Esc menu),
+   plus the journal, cooking, corral, Item Dreams, crafting box (`CraftingOverlay`) and casino
+   tables (`CasinoOverlay`). `JobGridOverlay` also claims the in-game job change (the healer
+   reopens the creation job grid with `CharCreation.creationActive` outside the title).
 
 The ordering rule that keeps this sane: **an overlay should claim only the screens it
 truly specializes**, so a higher-priority overlay going inactive cleanly reveals the one

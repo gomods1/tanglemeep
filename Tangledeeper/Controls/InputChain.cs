@@ -69,6 +69,13 @@ namespace Tangledeeper.Controls {
                 return !MenuInputDrainer.Instance.Claim(suppressWhileHeld: true);
             }
 
+            // A game window is open that no overlay captures (the fallback reader follows it): the game
+            // drives it with its own keys, so the mod's free-play drainers stay dormant — a scanner or
+            // cursor key must not act, and Ctrl+digit must not fire, from inside a menu.
+            if (GameWindows.AnyInteractableOpen()) {
+                return true;
+            }
+
             // Free-play Ctrl+digit = "fire bar 2". We don't claim it: instead we signal the caller to
             // flip the active bank to 1 and run the game, so the game's own UpdateInput fires the slot
             // with all its guards + log→speech. Bare digits need nothing here — the bank rests at 0

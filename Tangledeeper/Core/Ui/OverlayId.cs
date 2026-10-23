@@ -10,9 +10,9 @@ namespace Tangledeeper.Ui {
     /// single source of cache identity (do not invent ad-hoc string ids elsewhere).
     /// </summary>
     public enum OverlayId {
-        // The bottom-of-stack fallback for any legacy UIObject screen without a bespoke overlay:
-        // a single owned node that announces the screen is unsupported and captures input.
-        Unsupported,
+        // The bottom-of-stack reader for any game screen without a dedicated overlay: follows the
+        // game's own focus (no input capture) and speaks the focused control.
+        Fallback,
 
         // Game menus (mirror Tangledeep). Add as their overlays are implemented.
         TitleMenu,
@@ -45,6 +45,10 @@ namespace Tangledeeper.Ui {
         // The Item Dreams / Dreamcaster window (the game's "Item World" interface): pick a piece of
         // gear, then an orb, set an optional gold/JP tribute, and enter the dream to enchant it.
         ItemDreams,
+        // The frog crafting box (Dawn of Dragons): move items from the bag into the box, then craft.
+        Crafting,
+        // The casino tables: slots, blackjack and cee-lo.
+        Casino,
 
         // Mod-only UIs (no game widget) go below here as they are added.
 

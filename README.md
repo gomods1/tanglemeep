@@ -274,6 +274,37 @@ Naming a newly tamed or bred monster uses a text box: press Enter on "text box" 
 name (see Typing Text below). The naming prompt's "Random" and "That's the name!" buttons
 work too (the latter lets the keeper name it for you).
 
+### Changing Jobs
+
+Ask the healer to change your job (or read a job change scroll) and the job list opens,
+the same list as in character creation. The first line reads the price. Each job reads
+its full description and any unspent JP you have banked in it; your current job is marked
+"current job" and can't be picked. Confirm a job to switch to it; escape backs out without
+paying.
+
+### Casino
+
+At the slots, blackjack and cee-lo tables, the first line reads the table's text: your bet,
+your gold, the hands or dice, and the last result. Below it are whatever buttons the table
+shows right now (deal / roll / play, hit and stay, exit). Confirm one and the new hands, dice
+or reels and the result are read out. The slot reels are numbered 1 to 5, from least to most
+valuable symbol. Escape leaves the table.
+
+### Crafting (Dawn of Dragons)
+
+The frog crafting box lists your items, then the items in the box, then "craft" and "exit".
+Confirm an item in your bag to put one in the box; confirm one in the box to take it back.
+`k` reads an item's tooltip. Craft makes whatever recipe the box's contents match (the
+crafted items are read out), or says no recipe matches. As in the normal game there is no
+preview.
+
+### Other screens
+
+Every game screen talks. A screen without its own layout above uses the game's own
+controls: arrow keys move the game's cursor and the focused item is read, Enter confirms,
+escape backs out. Free play keys (scanner, cursor and so on) stay off while such a screen
+is open.
+
 ## Typing Text
 
 Wherever the game asks you to type — your character's name, a monster's name, any prompt

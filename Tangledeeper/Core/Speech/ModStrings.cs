@@ -488,6 +488,26 @@ namespace Tangledeeper.Speech {
         /// <summary>A stairway whose destination the game hides (it shows "??????").</summary>
         public const string UnknownDestination = "unknown destination";
 
+        // --- Job change (the healer's job grid, in game) ---------------------------------------
+
+        /// <summary>Marks the hero's current job in the in-game job-change grid; choosing it does nothing.</summary>
+        public const string CurrentJob = "current job";
+
+        // --- Crafting box (Dawn of Dragons frog crafter) ---------------------------------------
+
+        public const string PutInBox = "put in the box";
+        public const string TakenFromBox = "taken back";
+        public const string BoxEmpty = "the box is empty";
+        public const string NoRecipeMatches = "no recipe matches";
+
+        // --- Casino games ------------------------------------------------------------------------
+
+        /// <summary>The three slot reels after a spin, e.g. "reels 2, 2, 5" (symbols numbered 1-5
+        /// from least to most valuable, as the game ranks them).</summary>
+        public static string SlotReels(int a, int b, int c) {
+            return "reels " + a + ", " + b + ", " + c;
+        }
+
         // --- Launch screen (the Display Settings dialog shown before the title) ----------------
 
         /// <summary>Spoken once when the launch dialog appears, after its title.</summary>

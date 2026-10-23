@@ -69,7 +69,7 @@ namespace Tangledeeper.Ui {
         /// True while the game is in ranged/ability targeting. The whole overlay system stands down
         /// then: targeting is game-driven and narrated by <see cref="Gameplay.TargetingReader"/>, so
         /// the menu drainer must neither capture input nor tick/speak. Without this, an overlay still
-        /// mid-close (its full-screen UI fading out, so it or the Unsupported fallback still reads as
+        /// mid-close (its full-screen UI fading out, so it or the fallback reader still reads as
         /// "open") keeps capturing the arrow keys targeting needs, and can speak over the aim readout.
         /// </summary>
         private static bool TargetingActive() {

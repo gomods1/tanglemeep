@@ -60,22 +60,22 @@ namespace Tangledeeper {
                 }
             }
 
-            // Build the overlay system. Handlers are registered bottom-up: the unsupported-screen
-            // fallback first (lowest priority), richer menu overlays later.
+            // Build the overlay system. Handlers are registered bottom-up: the fallback reader first
+            // (lowest priority), richer menu overlays later.
             _dispatcher = new OverlayDispatcher();
             // One overlay per screen. Priority is reverse registration order (last wins). The
-            // unsupported fallback is the floor; in-game dialogue sits above it. TitleDialogOverlay is
+            // fallback reader is the floor; in-game dialogue sits above it. TitleDialogOverlay is
             // the catch-all for title dialogs, so the screen-specific title overlays (main menu,
             // feat select, save slots) are registered ABOVE it and win on their own screens. The
             // creation screens that are not dialogs (job grid, name entry, begin) claim distinct
             // stages and never collide. SaveSlot stays highest (its screen is a dialog box but
             // wants the bespoke slot reader).
-            _dispatcher.Register(new UnsupportedOverlay().Handler);
+            _dispatcher.Register(new FallbackOverlay().Handler);
             _dispatcher.Register(new DialogOverlay().Handler);          // in-game NPC dialogue
             _dispatcher.Register(new TitleDialogOverlay().Handler);     // title narrative dialogs (catch-all)
             _dispatcher.Register(new TitleMenuOverlay().Handler);       // TITLESCREEN menu
             _dispatcher.Register(new FeatSelectOverlay().Handler);      // PERKSELECT dialog
-            _dispatcher.Register(new JobGridOverlay().Handler);         // JOBSELECT grid
+            _dispatcher.Register(new JobGridOverlay().Handler);         // JOBSELECT grid + in-game job change
             _dispatcher.Register(new NameEntryOverlay().Handler);       // NAMEINPUT, deciding
             _dispatcher.Register(new BeginScreenOverlay().Handler);     // NAMEINPUT, ready
             _dispatcher.Register(new SaveSlotOverlay().Handler);        // SELECTSLOT
@@ -90,6 +90,8 @@ namespace Tangledeeper {
             _dispatcher.Register(new JournalOverlay().Handler);        // journal (Alt+Q): recipes/rumors/log/pedia
             _dispatcher.Register(new CookingOverlay().Handler);        // town cooking station
             _dispatcher.Register(new ItemDreamsOverlay().Handler);     // Item Dreams / Dreamcaster window
+            _dispatcher.Register(new CraftingOverlay().Handler);       // frog crafting box (DLC)
+            _dispatcher.Register(new CasinoOverlay().Handler);         // casino: slots, blackjack, cee-lo
             UiRuntime.Dispatcher = _dispatcher;
 
             try {
