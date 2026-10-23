@@ -13,6 +13,9 @@ namespace Tangledeeper.Overlays {
     /// not content — and owns input, so navigation reads each button and Enter confirms it
     /// through the game (the title hook drives it, with held-key suppression so a held arrow
     /// cannot double-step).</para>
+    ///
+    /// <para>Below the buttons sits the mod's language row (<see cref="TitleLanguageRow"/>), standing
+    /// in for the game's mouse-only flag dropdown.</para>
     /// </summary>
     internal sealed class TitleMenuOverlay : IUiOverlay, ISubIdentified {
         public OverlayId Id => OverlayId.TitleMenu;
@@ -30,6 +33,7 @@ namespace Tangledeeper.Overlays {
 
         public void Build(IOverlayBuilder builder) {
             OwnedChoices.BuildButtonsOnly(builder);
+            TitleLanguageRow.Build(builder);
         }
 
         // The menu box is reused in place (e.g. a first-run prompt's buttons swap to the main menu's),

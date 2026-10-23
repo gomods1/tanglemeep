@@ -529,5 +529,34 @@ namespace Tangledeeper.Speech {
         public const string Button = "button";
         public const string Dropdown = "dropdown";
         public const string Unavailable = "unavailable";
+
+        // --- Title-screen language row (the game's own picker is a mouse-only flag dropdown) ---
+
+        /// <summary>The row's first node: "Language: English", then how to use the row.</summary>
+        public static string LanguageHeader(string current) {
+            return "Language: " + current;
+        }
+
+        public const string LanguageHint = "right arrow for the other languages, enter on one to switch";
+
+        /// <summary>A game language's own name, keyed by its <c>EGameLanguage</c> member name. The
+        /// non-Latin names carry the English one too, since the voice reading them may not know the
+        /// script. The game's flag buttons are images, so it has no text of its own to reuse.</summary>
+        public static string LanguageName(string gameLanguage) {
+            switch (gameLanguage) {
+                case "en_us":
+                    return "English";
+                case "de_germany":
+                    return "Deutsch";
+                case "jp_japan":
+                    return "日本語, Japanese";
+                case "es_spain":
+                    return "Español";
+                case "zh_cn":
+                    return "简体中文, Chinese";
+                default:
+                    return gameLanguage;
+            }
+        }
     }
 }

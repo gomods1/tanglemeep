@@ -29,6 +29,16 @@ If this doesn't work tell me why and I'll look into it. That script should find 
 
 When the game starts, a Display Settings window comes up before the title screen. The mod reads it out: press Enter to play. To stop it appearing on every launch, arrow down to the "show dialog at next launch" checkbox and press space to untick it.
 
+### Changing the language
+
+The game's language picker is a flag menu that only works with the mouse, so the mod adds a
+language row at the bottom of the title screen's main menu, below Quit. It reads the current
+language; press right arrow to move through the others (English, 日本語 / Japanese, Deutsch,
+Español, 简体中文 / Chinese) and Enter on one to switch. The game then says to restart: quit and
+start the game again, and it comes up in the new language. The first time you start the game it
+asks about your keyboard layout first; answer that and the main menu with the language row
+follows.
+
 Whenever you arrive on a map (loading a save, taking stairs, a portal) its name is announced, e.g. "Cedar Caverns (1F)".
 
 Tangledeep is a turn-based roguelike. This means that nothing happens unless time advances, and you have as much time as you want to explore. The mod remaps a bunch of controls, as explained in this readme, and then offers some features.  The basic flow is like this:
