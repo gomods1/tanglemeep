@@ -114,9 +114,9 @@ namespace Tangledeeper.Gameplay {
             message.PushFraction(
                 (int)stats.GetStat(StatTypes.HEALTH, StatDataTypes.CUR),
                 (int)stats.GetStat(StatTypes.HEALTH, StatDataTypes.MAX),
-                "health"
+                ModStrings.HealthUnit
             );
-            message.ListItem("Level " + stats.GetLevel());
+            message.ListItem(ModStrings.Level(stats.GetLevel()));
             GameplayReader.AppendStatuses(message, stats);
 
             if (ally.turnsToDisappear > 0) {

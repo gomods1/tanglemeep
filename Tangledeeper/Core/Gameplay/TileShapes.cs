@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Tangledeeper.Speech;
 using Tangledeeper.Util;
 
 namespace Tangledeeper.Gameplay {
@@ -69,23 +70,23 @@ namespace Tangledeeper.Gameplay {
                 case TileShapeKind.Open:
                     return null;
                 case TileShapeKind.Enclosed:
-                    return "no exits";
+                    return ModStrings.NoExits;
                 case TileShapeKind.Hallway:
                     return (Direction == Direction.North || Direction == Direction.South)
-                        ? "vertical hallway"
-                        : "horizontal hallway";
+                        ? ModStrings.VerticalHallway
+                        : ModStrings.HorizontalHallway;
                 case TileShapeKind.Irregular:
                     return TileShapes.EnumerateWalls(WallMask);
                 case TileShapeKind.Side:
-                    return TileShapes.Label(Direction) + " side";
+                    return ModStrings.ShapeSide(TileShapes.Label(Direction));
                 case TileShapeKind.Niche:
-                    return TileShapes.Label(Direction) + " niche";
+                    return ModStrings.ShapeNiche(TileShapes.Label(Direction));
                 case TileShapeKind.Corner:
-                    return TileShapes.Label(Direction) + " corner";
+                    return ModStrings.ShapeCorner(TileShapes.Label(Direction));
                 case TileShapeKind.Alcove:
-                    return TileShapes.Label(Direction) + " alcove";
+                    return ModStrings.ShapeAlcove(TileShapes.Label(Direction));
                 case TileShapeKind.DeadEnd:
-                    return TileShapes.Label(Direction) + " dead end";
+                    return ModStrings.ShapeDeadEnd(TileShapes.Label(Direction));
                 default:
                     return null;
             }
@@ -148,12 +149,30 @@ namespace Tangledeeper.Gameplay {
             (-1, 1),  // NW
         };
 
-        private static readonly string[] DirName = {
-            "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest",
-        };
-
         /// <summary>The spoken name of a heading ("north", "northwest", ...).</summary>
-        internal static string Label(Direction d) => DirName[(int)d];
+        internal static string Label(Direction d) => DirName((int)d);
+
+        // A heading by its clockwise index from north (the order of DirectionsCW).
+        private static string DirName(int i) {
+            switch (i) {
+                case 0:
+                    return ModStrings.North;
+                case 1:
+                    return ModStrings.Northeast;
+                case 2:
+                    return ModStrings.East;
+                case 3:
+                    return ModStrings.Southeast;
+                case 4:
+                    return ModStrings.South;
+                case 5:
+                    return ModStrings.Southwest;
+                case 6:
+                    return ModStrings.West;
+                default:
+                    return ModStrings.Northwest;
+            }
+        }
 
         /// <summary>Maps a 3x3 ASCII cell (row, col) to its direction index; -1 is the center.</summary>
         private static readonly int[,] CellDir = {
@@ -291,7 +310,7 @@ namespace Tangledeeper.Gameplay {
         }
 
         internal static string EnumerateWalls(byte wall) {
-            var sb = new StringBuilder("wall to the ");
+            var sb = new StringBuilder();
             bool first = true;
             for (int i = 0; i < 8; i++) {
                 if ((wall & (1 << i)) != 0) {
@@ -299,12 +318,12 @@ namespace Tangledeeper.Gameplay {
                         sb.Append(", ");
                     }
 
-                    sb.Append(DirName[i]);
+                    sb.Append(DirName(i));
                     first = false;
                 }
             }
 
-            return sb.ToString();
+            return ModStrings.WallsTo(sb.ToString());
         }
 
         // Rotate a wall mask k quarter-turns clockwise: each direction index shifts by +2 per turn.

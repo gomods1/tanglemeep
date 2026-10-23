@@ -37,10 +37,10 @@ namespace Tangledeeper.Gameplay {
             bool full = previous == null;
             if (full) {
                 if (Blurred) {
-                    message.Fragment("blurred");
+                    message.Fragment(ModStrings.Blurred);
                 }
             } else if (previous.Value.Blurred != Blurred) {
-                message.Fragment(Blurred ? "blurred" : "clear");
+                message.Fragment(Blurred ? ModStrings.Blurred : ModStrings.Clear);
             }
             if (full || previous.Value.Terrain != Terrain) {
                 message.Fragment(Terrain);
@@ -53,7 +53,7 @@ namespace Tangledeeper.Gameplay {
         /// <summary>Append the whole key (blurred marker + terrain + shape), no differencing.</summary>
         public void AppendFull(MessageBuilder message) {
             if (Blurred) {
-                message.Fragment("blurred");
+                message.Fragment(ModStrings.Blurred);
             }
             message.Fragment(Terrain);
             message.Fragment(Shape.Speak());

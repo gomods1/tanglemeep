@@ -142,12 +142,12 @@ namespace Tangledeeper.Overlays {
         private static void MonsterSummary(MessageBuilder message, TamedCorralMonster tcm) {
             Monster mon = tcm.monsterObject;
             message.Fragment(GameLabelReader.Clean(mon.displayName));
-            message.ListItem("level " + mon.myStats.GetLevel());
+            message.ListItem(ModStrings.Level(mon.myStats.GetLevel()));
             message.ListItem();
             message.PushFraction(
                 (int)mon.myStats.GetCurStat(StatTypes.HEALTH),
                 (int)mon.myStats.GetStat(StatTypes.HEALTH, StatDataTypes.MAX),
-                "HP"
+                ModStrings.HpUnit
             );
             message.ListItem(GameLabelReader.Clean(Monster.GetFamilyName(tcm.family)));
             message.ListItem(ModStrings.Happiness);

@@ -54,6 +54,12 @@ namespace Tangledeeper.Ui {
         // The end credits crawl.
         Credits,
 
+        // The title screen's installed-mods list (player sprite/balance packs), opened from the title
+        // menu's mod row.
+        ModBrowser,
+        // The title screen's uMyGUI popups: leaderboards, Steam message box, Workshop browser.
+        Popup,
+
         // Mod-only UIs (no game widget) go below here as they are added.
 
         // The generic cache slot for whatever auxiliary (modal sub-) overlay is currently open — a

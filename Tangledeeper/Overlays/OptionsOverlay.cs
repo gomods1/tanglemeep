@@ -12,8 +12,8 @@ namespace Tangledeeper.Overlays {
     /// <summary>
     /// The options menu (<c>OptionsMenu</c>, opened with Esc / View Options). Like the shop it lives
     /// under the PlayerHUD, not a <c>currentFullScreenUI</c>; liveness is the OPTIONS window state. We
-    /// flatten its four sections (Audio / Control / Visual / Gameplay) plus the stray "Lock Camera to
-    /// Player" into one owned vertical scroll with a section anchor before each block.
+    /// flatten its sections (Audio / Visual / Gameplay; the Control section is the mod's) into one
+    /// owned vertical scroll with a section anchor before each block.
     ///
     /// <para>Every control is a live <see cref="UIObject"/> in <c>allUIObjects</c>; we re-present each
     /// and drive the game's own apply path:
@@ -81,7 +81,8 @@ namespace Tangledeeper.Overlays {
                     continue;
                 }
 
-                // Lock Camera is a stray trailing toggle; relocate it into the Visual block below.
+                // Lock Camera is a stray toggle with no keyboard control and no effect (the game's
+                // handler, CameraController.ToggleLockToPlayer, is empty) — drop it.
                 if (n == "Lock Camera to Player") {
                     continue;
                 }
@@ -97,13 +98,6 @@ namespace Tangledeeper.Overlays {
                         TryAddControl(builder, c.gameObject, byGo);
                     }
 
-                    // Camera lock belongs with the other camera/visual settings.
-                    if (n == "OptionsVisualBlock") {
-                        Transform lockCam = FindChild(menu, "Lock Camera to Player");
-                        if (lockCam != null) {
-                            TryAddControl(builder, lockCam.gameObject, byGo);
-                        }
-                    }
                 } else {
                     // Other direct-child controls (if any).
                     TryAddControl(builder, child.gameObject, byGo);

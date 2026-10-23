@@ -53,7 +53,7 @@ namespace Tangledeeper.Gameplay {
                 if (SpecialEntrances.IsStairsLikeEntrance(actor)) {
                     name = SpecialEntrances.WaterwayLabel;
                 } else if (actor is Destructible coins && coins.moneyHeld > 0) {
-                    name = coins.moneyHeld + " gold";
+                    name = ModStrings.Gold(coins.moneyHeld);
                 } else {
                     name = SpecialActorName(actor) ?? GameLabelReader.Clean(actor.displayName);
                 }
@@ -91,7 +91,7 @@ namespace Tangledeeper.Gameplay {
                     foreach (Item item in items) {
                         string name = GameLabelReader.Clean(item.GetNameForUI());
                         if (name != null && seen.Add(Key(name, at))) {
-                            found.Add(Make("item: " + name, false, hp, at, item, RadarCategory.Powerup));
+                            found.Add(Make(ModStrings.ItemOnTile(name), false, hp, at, item, RadarCategory.Powerup));
                         }
                     }
                 }
@@ -118,9 +118,9 @@ namespace Tangledeeper.Gameplay {
                 return line;
             }
             if (stairs.isPortal) {
-                return "portal";
+                return ModStrings.Portal;
             }
-            return stairs.stairsUp ? "stairs up" : "stairs down";
+            return stairs.stairsUp ? ModStrings.StairsUp : ModStrings.StairsDown;
         }
 
         private static bool IsVisible(HeroPC hero, Vector2 p) {

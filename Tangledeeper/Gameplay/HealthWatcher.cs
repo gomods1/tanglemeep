@@ -39,7 +39,7 @@ namespace Tangledeeper.Gameplay {
             if (frac <= CriticalFraction) {
                 if (!_belowCritical) {
                     warning = new MessageBuilder()
-                        .Fragment("Warning, health critical")
+                        .Fragment(ModStrings.HealthCritical)
                         .ListItemForcedComma()
                         .PushFraction(cur, max);
                 }
@@ -48,7 +48,7 @@ namespace Tangledeeper.Gameplay {
             } else if (frac <= LowFraction) {
                 if (!_belowLow) {
                     warning = new MessageBuilder()
-                        .Fragment("Health low")
+                        .Fragment(ModStrings.HealthLow)
                         .ListItemForcedComma()
                         .PushFraction(cur, max);
                 }

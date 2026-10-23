@@ -29,15 +29,15 @@ namespace Tangledeeper.Overlays {
             // accepts into the game's own name field, or Escape cancels).
             builder.AddClickable(
                 ControlId.Structural("name"),
-                ctx => ctx.Message.Fragment("Name, " + (name ?? "blank")),
+                ctx => ctx.Message.Fragment(ModStrings.NameBox(name)),
                 (ctx, mods) => TextEntry.Begin(CharCreation.nameInputTextBox, ModStrings.NameField, ctx.Message)
             );
             builder.AddClickable(
                 ControlId.Structural("random"),
-                ctx => ctx.Message.Fragment("Random name"),
+                ctx => ctx.Message.Fragment(ModStrings.RandomName),
                 (ctx, mods) => {
                     CharCreation.singleton?.GenerateRandomNameAndFillField();
-                    ctx.Message.Fragment("Random name");
+                    ctx.Message.Fragment(ModStrings.RandomName);
                     string fresh = NameValue();
                     if (fresh != null) {
                         ctx.Message.Fragment(fresh);
@@ -46,7 +46,7 @@ namespace Tangledeeper.Overlays {
             );
             builder.AddClickable(
                 ControlId.Structural("confirm"),
-                ctx => ctx.Message.Fragment("Confirm name"),
+                ctx => ctx.Message.Fragment(ModStrings.ConfirmName),
                 (ctx, mods) => CharCreation.singleton?.OnNameEntryBoxConfirm()
             );
             builder.CaptureInput();

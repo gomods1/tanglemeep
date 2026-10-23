@@ -19,7 +19,7 @@ namespace Tangledeeper.Gameplay {
         /// </summary>
         public static void Contents(MessageBuilder message, MapTileData tile, bool includeActor) {
             if (tile == null) {
-                message.Fragment("off map");
+                message.Fragment(ModStrings.OffMap);
                 return;
             }
 
@@ -71,7 +71,7 @@ namespace Tangledeeper.Gameplay {
             }
             if (described is Monster mn) {
                 int hpPct = (int)(mn.myStats.GetCurStatAsPercentOfMax(StatTypes.HEALTH) * 100f);
-                message.ListItem(hpPct + "% hp").ListItem(Attitude(mn));
+                message.ListItem(ModStrings.HpPercent(hpPct)).ListItem(Attitude(mn));
             }
         }
 
@@ -104,20 +104,24 @@ namespace Tangledeeper.Gameplay {
             return BlockingObjectName(tile);
         }
 
-        // The monster's stance toward the hero, mirroring the game's own examine wording.
+        // The monster's stance toward the hero, in the game's own examine words.
         private static string Attitude(Monster mn) {
             HeroPC hero = GameMasterScript.heroPCActor;
             if (hero != null && mn.CheckTarget(hero)) {
-                return "hostile";
+                return Stance("hostile");
             }
             if (mn.myBehaviorState == BehaviorState.CURIOUS || mn.myBehaviorState == BehaviorState.SEEKINGITEM) {
-                return "curious";
+                return Stance("curious");
             }
             if (mn.myBehaviorState == BehaviorState.STALKING) {
-                return "stalking";
+                return Stance("stalking");
             }
 
-            return mn.aggroRange > 0f ? "aggressive" : "neutral";
+            return Stance(mn.aggroRange > 0f ? "aggressive" : "neutral");
+        }
+
+        private static string Stance(string which) {
+            return GameLabelReader.Clean(StringManager.GetString("examine_monster_attitude_" + which));
         }
 
         // A collidable object the game's hover text ignores — chiefly non-targetable destructibles
@@ -165,28 +169,41 @@ namespace Tangledeeper.Gameplay {
         /// </summary>
         public static string Terrain(MapTileData tile) {
             if (tile.CheckTag(LocationTags.LAVA)) {
-                return "lava";
+                return ModStrings.Lava;
             }
             if (tile.CheckTag(LocationTags.WATER) || tile.CheckTag(LocationTags.ISLANDSWATER)) {
-                return "water";
+                return ModStrings.Water;
             }
             if (tile.CheckTag(LocationTags.MUD) || tile.CheckTag(LocationTags.SUMMONEDMUD)) {
-                return "mud";
+                return ModStrings.Mud;
             }
             if (tile.CheckTag(LocationTags.ELECTRIC)) {
-                return "electrified";
+                return ModStrings.Electrified;
             }
             if (tile.CheckTag(LocationTags.LASER)) {
-                return "laser";
+                return ModStrings.Laser;
             }
             if (tile.CheckTag(LocationTags.TREE)) {
-                return "tree";
+                return ModStrings.Tree;
             }
             if (tile.CheckTag(LocationTags.GRASS) || tile.CheckTag(LocationTags.GRASS2)) {
-                return "grass";
+                return ModStrings.Grass;
             }
 
-            return tile.tileType.ToString().ToLowerInvariant().Replace('_', ' ');
+            switch (tile.tileType) {
+                case TileTypes.GROUND:
+                    return ModStrings.Ground;
+                case TileTypes.WALL:
+                    return ModStrings.Wall;
+                case TileTypes.MAPEDGE:
+                    return ModStrings.MapEdge;
+                case TileTypes.NOTHING:
+                    return ModStrings.Nothing;
+                case TileTypes.HOLE:
+                    return ModStrings.Hole;
+                default:
+                    return tile.tileType.ToString().ToLowerInvariant();
+            }
         }
 
         /// <summary>
@@ -223,7 +240,7 @@ namespace Tangledeeper.Gameplay {
             foreach (Item item in items) {
                 string name = GameLabelReader.Clean(item.GetNameForUI());
                 if (name != null) {
-                    message.ListItem("item: " + name);
+                    message.ListItem(ModStrings.ItemOnTile(name));
                 }
             }
         }

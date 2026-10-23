@@ -75,7 +75,7 @@ namespace Tangledeeper.Gameplay {
 
             Vector2 hp = hero.GetPos();
             message.ListItem().PushRelativeCoordinates(location - hp);
-            message.ListItem(isGoodTile ? "valid target" : "invalid target");
+            message.ListItem(isGoodTile ? ModStrings.ValidTarget : ModStrings.InvalidTarget);
             return message;
         }
 
@@ -130,7 +130,7 @@ namespace Tangledeeper.Gameplay {
             // how far the cursor can move. Speak the one that describes the shape's own extent.
             int extent = cursor ? abil.targetRange : abil.range;
             if (extent > 0) {
-                message.ListItem((cursor ? "radius " : "range ") + extent);
+                message.ListItem(cursor ? ModStrings.Radius(extent) : ModStrings.Range(extent));
             }
 
             AppendTargets(message, tiles, hero);
@@ -154,7 +154,7 @@ namespace Tangledeeper.Gameplay {
         // The actors the shape will hit, nearest first, capped so a wide blast does not read forever.
         private static void AppendTargets(MessageBuilder message, List<Vector2> tiles, HeroPC hero) {
             if (tiles == null || tiles.Count == 0) {
-                message.ListItem("no valid tiles");
+                message.ListItem(ModStrings.NoValidTiles);
                 return;
             }
 
@@ -167,14 +167,14 @@ namespace Tangledeeper.Gameplay {
             }
 
             if (enemies.Count == 0) {
-                message.ListItem("no targets in area");
+                message.ListItem(ModStrings.NoTargetsInArea);
                 return;
             }
 
             enemies.Sort((a, b) =>
                 (a.GetPos() - hp).sqrMagnitude.CompareTo((b.GetPos() - hp).sqrMagnitude));
 
-            message.ListItem(enemies.Count == 1 ? "1 target" : enemies.Count + " targets");
+            message.ListItem(ModStrings.TargetCount(enemies.Count));
             int spoken = enemies.Count < MaxTargetsSpoken ? enemies.Count : MaxTargetsSpoken;
             for (int i = 0; i < spoken; i++) {
                 Actor a = enemies[i];
@@ -186,7 +186,7 @@ namespace Tangledeeper.Gameplay {
             }
 
             if (enemies.Count > spoken) {
-                message.ListItem("and " + (enemies.Count - spoken) + " more");
+                message.ListItem(ModStrings.AndMore(enemies.Count - spoken));
             }
         }
 
@@ -237,11 +237,11 @@ namespace Tangledeeper.Gameplay {
             switch (shape) {
                 case TargetShapes.CONE:
                 case TargetShapes.FLEXCONE:
-                    return "cone";
+                    return ModStrings.ShapeCone;
                 case TargetShapes.CLAW:
-                    return "claw";
+                    return ModStrings.ShapeClaw;
                 case TargetShapes.SEMICIRCLE:
-                    return "arc";
+                    return ModStrings.ShapeArc;
                 case TargetShapes.FLEXLINE:
                 case TargetShapes.HLINE:
                 case TargetShapes.VLINE:
@@ -249,21 +249,21 @@ namespace Tangledeeper.Gameplay {
                 case TargetShapes.DLINE_SE:
                 case TargetShapes.DIRECTLINE:
                 case TargetShapes.DIRECTLINE_THICK:
-                    return "line";
+                    return ModStrings.ShapeLine;
                 case TargetShapes.RECT:
                 case TargetShapes.FLEXRECT:
-                    return "square";
+                    return ModStrings.ShapeSquare;
                 case TargetShapes.CIRCLE:
                 case TargetShapes.CIRCLECORNERS:
-                    return "circle";
+                    return ModStrings.ShapeCircle;
                 case TargetShapes.BURST:
-                    return "burst";
+                    return ModStrings.ShapeBurst;
                 case TargetShapes.CROSS:
                 case TargetShapes.FLEXCROSS:
                 case TargetShapes.XCROSS:
-                    return "cross";
+                    return ModStrings.ShapeCross;
                 case TargetShapes.POINT:
-                    return "point";
+                    return ModStrings.ShapePoint;
                 default:
                     return shape.ToString().ToLowerInvariant();
             }

@@ -113,6 +113,7 @@ namespace Tangledeeper.Overlays {
             BuildCategoryRow(builder, screen);
             BuildFilterRow(builder, screen);
             BuildSortRow(builder, screen);
+            SearchBox.Add(builder, screen.eqSearchbar, "eq");
             BuildItemRows(builder, screen);
         }
 
@@ -316,7 +317,7 @@ namespace Tangledeeper.Overlays {
                     ctx.Message.Fragment(ModStrings.SortRow);
                     ctx.Message.ListItem(SortLabel(Switch_UIInventoryScreen.lastSortType));
                     if (!Switch_UIInventoryScreen.lastSortForward) {
-                        ctx.Message.Fragment("reversed");
+                        ctx.Message.Fragment(ModStrings.Reversed);
                     }
                 }
             );
@@ -337,7 +338,7 @@ namespace Tangledeeper.Overlays {
                         screen.UpdateContent();
                         ctx.Message.Fragment(label).Fragment(ModStrings.Selected);
                         if (!Switch_UIInventoryScreen.lastSortForward) {
-                            ctx.Message.Fragment("reversed");
+                            ctx.Message.Fragment(ModStrings.Reversed);
                         }
                     }
                 );
@@ -417,7 +418,7 @@ namespace Tangledeeper.Overlays {
                     ControlId.Structural("eq:act:fav:" + uid),
                     item,
                     new NodeVtable {
-                        Label = ctx => ctx.Message.Fragment(item.favorite ? "unfavorite" : "favorite"),
+                        Label = ctx => ctx.Message.Fragment(item.favorite ? ModStrings.UnfavoriteAction : ModStrings.FavoriteAction),
                         OnClick = (ctx, mods) => ToggleFavorite(ctx, item),
                     }
                 );
@@ -426,7 +427,7 @@ namespace Tangledeeper.Overlays {
                     ControlId.Structural("eq:act:trash:" + uid),
                     item,
                     new NodeVtable {
-                        Label = ctx => ctx.Message.Fragment(item.vendorTrash ? "untrash" : "trash"),
+                        Label = ctx => ctx.Message.Fragment(item.vendorTrash ? ModStrings.UntrashAction : ModStrings.TrashAction),
                         OnClick = (ctx, mods) => ToggleTrash(ctx, item),
                     }
                 );
@@ -527,11 +528,11 @@ namespace Tangledeeper.Overlays {
 
         private static void ItemSummary(MessageBuilder message, Item item) {
             if (item.favorite) {
-                message.Fragment("favorite");
+                message.Fragment(ModStrings.FavoriteMark);
             }
 
             if (item.vendorTrash) {
-                message.Fragment("trash");
+                message.Fragment(ModStrings.TrashMark);
             }
 
             message.Fragment(GameLabelReader.Clean(item.displayName));

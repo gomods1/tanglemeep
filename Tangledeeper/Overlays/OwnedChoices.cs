@@ -204,26 +204,27 @@ namespace Tangledeeper.Overlays {
         // Some dialogs label a number with an inline icon only (a TMP <sprite=N>), which cleaning strips,
         // leaving bare numbers. Sprite indices mean different things in different texts (0-5 are the
         // damage-type icons elsewhere), so icons are named per conversation, from its own data: the
-        // Item Dream results lead with <sprite=6> XP, <sprite=5> JP and <sprite=7> gold.
-        private static readonly Dictionary<string, Dictionary<string, string>> IconWords =
-            new Dictionary<string, Dictionary<string, string>> {
+        // Item Dream results lead with <sprite=6> XP, <sprite=5> JP and <sprite=7> gold. The words are
+        // fetched when spoken, so they follow the current language.
+        private static readonly Dictionary<string, Dictionary<string, Func<string>>> IconWords =
+            new Dictionary<string, Dictionary<string, Func<string>>> {
                 {
-                    "dream_results", new Dictionary<string, string> {
-                        { "<sprite=6>", ModStrings.XpIcon },
-                        { "<sprite=5>", ModStrings.JpIcon },
-                        { "<sprite=7>", ModStrings.GoldIcon },
+                    "dream_results", new Dictionary<string, Func<string>> {
+                        { "<sprite=6>", () => ModStrings.XpIcon },
+                        { "<sprite=5>", () => ModStrings.JpIcon },
+                        { "<sprite=7>", () => ModStrings.GoldIcon },
                     }
                 },
             };
 
         private static string LabelIcons(string raw) {
             string conversation = UIManagerScript.currentConversation?.refName;
-            Dictionary<string, string> words;
+            Dictionary<string, Func<string>> words;
             if (raw == null || conversation == null || !IconWords.TryGetValue(conversation, out words)) {
                 return raw;
             }
-            foreach (KeyValuePair<string, string> kv in words) {
-                raw = raw.Replace(kv.Key, ", " + kv.Value + " ");
+            foreach (KeyValuePair<string, Func<string>> kv in words) {
+                raw = raw.Replace(kv.Key, ", " + kv.Value() + " ");
             }
             return System.Text.RegularExpressions.Regex.Replace(raw, @"\s+,", ",");
         }

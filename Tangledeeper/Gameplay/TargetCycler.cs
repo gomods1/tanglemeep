@@ -39,7 +39,7 @@ namespace Tangledeeper.Gameplay {
 
             List<Vector2> targets = ValidMonsterTargets(ums, hero);
             if (targets.Count == 0) {
-                return new MessageBuilder().Fragment("no targets in range");
+                return new MessageBuilder().Fragment(ModStrings.NoTargetsInRange);
             }
 
             Vector2 cursor = ums.GetVirtualCursorPosition();

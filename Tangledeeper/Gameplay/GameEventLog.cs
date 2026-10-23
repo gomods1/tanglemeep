@@ -90,7 +90,7 @@ namespace Tangledeeper.Gameplay {
         // re-reads the edge line, prefixed with "oldest"/"latest" so the dead end is audible.
         private static void Step(MessageBuilder message, int dir) {
             if (History.Count == 0) {
-                message.Fragment("no log history");
+                message.Fragment(ModStrings.NoLogHistory);
                 return;
             }
 
@@ -102,7 +102,7 @@ namespace Tangledeeper.Gameplay {
             }
 
             if (next == _cursor) {
-                message.Fragment(dir < 0 ? "oldest" : "latest").ListItem();
+                message.Fragment(dir < 0 ? ModStrings.Oldest : ModStrings.Latest).ListItem();
             }
 
             _cursor = next;

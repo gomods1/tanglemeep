@@ -32,7 +32,9 @@ namespace Tangledeeper.Gameplay {
         private Phase _phase = Phase.Idle;
         private double _timer;
 
-        public ObjectRadar() : base("object radar", enabled: false) { }
+        public ObjectRadar() : base(enabled: false) { }
+
+        public override string Name => ModStrings.ObjectRadar;
 
         /// <summary>Ctrl+F2: toggle continuous mode.</summary>
         public override MessageBuilder OnCtrl() {

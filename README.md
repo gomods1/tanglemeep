@@ -39,6 +39,21 @@ start the game again, and it comes up in the new language. The first time you st
 asks about your keyboard layout first; answer that and the main menu with the language row
 follows.
 
+The mod speaks in the language you pick too. Everything it adds (directions, hints, menu labels,
+the scanner, autowalk) is translated into all five of the game's languages, and it switches as
+soon as you choose, even before the restart. Game terms follow the game's own translation (for
+example PO and PV in Spanish, where English says JP and HP). Where the game itself has no
+translation for a piece of text, the game falls back to English, and so does what the mod reads
+from it.
+
+### Installed mods
+
+Below the language row, "installed mods" opens the game's list of player mods (sprite and balance
+packs). Each mod is a row: Enter turns it on or off, `k` reads its description. "close" at the
+bottom shuts the list and saves your choice. Browsing and uploading on the Steam Workshop happen in
+Steam's own windows; the mod reads those as a plain list of their text and buttons, which has not
+been tested much.
+
 Whenever you arrive on a map (loading a save, taking stairs, a portal) its name is announced, e.g. "Cedar Caverns (1F)".
 
 Tangledeep is a turn-based roguelike. This means that nothing happens unless time advances, and you have as much time as you want to explore. The mod remaps a bunch of controls, as explained in this readme, and then offers some features.  The basic flow is like this:
@@ -65,6 +80,7 @@ To type text (your character's name, a pet's name), press Enter on the text box;
 
 - Move, target: q w e a d z x c, or arrow keys
 - Use flask: semicolon
+- Read what the flask restores (amount and turns): shift + semicolon
 - Use town escape: p
 - Toggle between equipped weapons: brackets, or f5-f8 to swap to a slot directly (the new weapon and its slot number are announced)
 - Use stairs, confirm: enter
@@ -72,7 +88,9 @@ To type text (your character's name, a pet's name), press Enter on the text box;
 - Fire ranged weapon: f
 - Use shovel: v
 - Pick up item: g
-- Announce your status (hp, effects, etc): y
+- Announce your status (hp, effects, etc): y. With Dawn of Dragons' dragon soul equipped it
+  includes your Dragon Limit percentage; a Gambler hears the cards in hand and what the poker
+  hand does. A Gambler's new cards are also announced as they are drawn.
 - Cycle through your pets/summons: ctrl + y (next), ctrl + shift + y (previous) — announces the ally's name, direction, and status
 - Repeat the current pet/summon's status: shift + y
 - Command the current pet/summon (follow distance, abilities, come here, attack, dismiss): alt + y
@@ -85,6 +103,9 @@ To type text (your character's name, a pet's name), press Enter on the text box;
 - Move the exploration cursor: u i o j l m comma dot
 - Announce what the exploration cursor is on: k
 - Examine what the exploration cursor is on: shift + k
+- Challenge the creature on the exploration cursor: alt + shift + k. On a charmed or neutral
+  monster the game asks whether to attack it; on your own pet or summon it opens its commands.
+  (In the game this is the mouse's middle button, or examine mode, whose key the mod uses.)
 - Skip the exploration cursor to a change: shift+cursor keys
 - Toggle whether the exploration cursor returns to your character each turn: alt+k
 - Recenter the exploration cursor on your character: ctrl+k
@@ -141,8 +162,9 @@ speaks — depends on the ability's shape:
 - **Line, cone, claw, and arc abilities** rotate the shape around you instead of moving a
   cursor. The mod reads the shape, the direction it now points, its range, and every enemy
   caught in the affected area. Cones snap to the four cardinal directions; lines aim in all
-  eight. Shapes the game lets you spin with the mouse wheel or the gamepad rotate control —
-  including Spell Shaper's reshaped spells — re-announce as you spin them.
+  eight. Shapes the game lets you spin (r, the mouse wheel or the gamepad rotate control) —
+  including Spell Shaper's reshaped spells — re-announce as you spin them. For a shape you place
+  with the cursor that can also turn, r is the only key that turns it.
 
 **Where each shape sits.** Aiming without sight means knowing the anchor point of the effect:
 
@@ -207,6 +229,12 @@ Navigating and reading:
 - Read tooltip: k
 - Compare item to equipped: ctrl + k
 - Favorite or trash an item: f or minus
+- Search: the inventory, equipment, shop and Item Dreams screens have a "search" row. Press
+  Enter on it and type (see Typing Text); the list then holds only the matches. Words are matched
+  against item names, descriptions, item types and magic properties. Separate several terms with
+  commas, put "or" between alternatives, and narrow with "new", "favorite", "trash", "rarity:"
+  (e.g. "rarity:legendary", in the game's language), or "rankabove:" / "rankbelow:" and a number.
+  Search again with an empty box to see everything.
 - Confirm past a warning (e.g. selling a favorited item): ctrl + enter
 - Adjust inline sliders: left/right arrow, add shift for bigger increments
 - Close a UI: escape. The game does not always play a sound for this, that's not a mod bug.
@@ -327,8 +355,11 @@ game's cursor and the focused item is read, Enter confirms, escape backs out. Fr
 keys (scanner, cursor and so on) stay off while such a screen is open. Please report any
 screen where this happens, so it can get a proper reader.
 
-Not covered: the Steam Workshop mod browser on the title screen (the game only lets you use
-it with the mouse) and the key remapping screen (the mod sets the keys itself).
+The title screen's popups (the daily and weekly challenge leaderboards, Steam messages) are read
+as a list: each score is a row with its rank, name and score, each button a row Enter presses.
+Escape closes the leaderboard.
+
+Not covered: the key remapping screen (the mod sets the keys itself).
 
 ## Typing Text
 
@@ -336,8 +367,8 @@ Wherever the game asks you to type — your character's name, a monster's name, 
 with a text box — press Enter on it to start typing. The current text is read and starts
 selected, so typing replaces it; press right arrow first to keep it and add to its end.
 
-- Each letter you type is spoken. Hold shift for a capital. Digits, space, hyphen,
-  apostrophe and period also work.
+- Each character you type is spoken. Whatever your keyboard types works, accented letters
+  and ñ included.
 - Backspace deletes the last character and says which one.
 - Tab reads back everything typed so far.
 - Enter accepts the text; escape cancels and leaves the box as it was.

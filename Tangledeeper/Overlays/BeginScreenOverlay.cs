@@ -35,12 +35,12 @@ namespace Tangledeeper.Overlays {
 
             builder.AddClickable(
                 ControlId.Structural("begin"),
-                ctx => ctx.Message.Fragment(ReadOr(LabelBeginGame(cc), "Begin game")),
+                ctx => ctx.Message.Fragment(ReadOr(LabelBeginGame(cc), ModStrings.BeginGame)),
                 (ctx, mods) => CharCreation.singleton?.ConfirmedAndGameIsReadyToStart()
             );
             builder.AddClickable(
                 ControlId.Structural("goback"),
-                ctx => ctx.Message.Fragment(ReadOr(LabelGoBack(cc), "Go back")),
+                ctx => ctx.Message.Fragment(ReadOr(LabelGoBack(cc), ModStrings.GoBack)),
                 (ctx, mods) => TitleScreenScript.ReturnToMenu()
             );
 
@@ -50,7 +50,7 @@ namespace Tangledeeper.Overlays {
             // Enter on the seed types one (TextEntry); left empty, the game rolls a random seed.
             builder.AddClickable(
                 ControlId.Structural("seed"),
-                ctx => ctx.Message.Fragment("World seed, " + (seed ?? "random")),
+                ctx => ctx.Message.Fragment(ModStrings.WorldSeedBox(seed)),
                 (ctx, mods) => TextEntry.Begin(cc?.worldSeedInput, ModStrings.WorldSeed, ctx.Message)
             );
 

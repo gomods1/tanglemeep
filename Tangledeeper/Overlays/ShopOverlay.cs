@@ -59,13 +59,14 @@ namespace Tangledeeper.Overlays {
 
             BuildHeader(builder, npc, buying, items);
             BuildSortRow(builder);
+            SearchBox.Add(builder, UIManagerScript.singletonUIMS.shopSearchbar, "shop");
             BuildItemRows(builder, npc, buying, items);
         }
 
         // --- Header + sort ---------------------------------------------------------------------
 
         private static void BuildHeader(IOverlayBuilder builder, NPC npc, bool buying, List<Item> items) {
-            string merchant = npc != null ? GameLabelReader.Clean(npc.displayName) : "shop";
+            string merchant = npc != null ? GameLabelReader.Clean(npc.displayName) : ModStrings.Shop;
             int count = items?.Count ?? 0;
 
             builder.AddLabel(
@@ -132,11 +133,11 @@ namespace Tangledeeper.Overlays {
 
         private static void ItemLabel(MessageBuilder message, Item item, NPC npc, bool buying) {
             if (item.favorite) {
-                message.Fragment("favorite");
+                message.Fragment(ModStrings.FavoriteMark);
             }
 
             if (item.vendorTrash) {
-                message.Fragment("trash");
+                message.Fragment(ModStrings.TrashMark);
             }
 
             message.Fragment(GameLabelReader.Clean(item.displayName));

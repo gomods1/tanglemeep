@@ -100,7 +100,7 @@ namespace Tangledeeper.Gameplay {
         public override void Speak(MessageBuilder message, HeroPC hero, Map map, bool visibleView) {
             Actor a = map != null ? map.FindActorByID(ActorId) : null;
             if (a == null || a.destroyed || hero == null) {
-                message.Fragment("gone"); // resolved nothing, or it died/was opened since the scan
+                message.Fragment(ModStrings.Gone); // resolved nothing, or it died/was opened since the scan
                 return;
             }
 
@@ -165,9 +165,9 @@ namespace Tangledeeper.Gameplay {
             ReferencePoint(hp, visibleView, out Vector2 near);
             int pct = (int)Math.Round(Cluster.FillFraction * 100);
             message.Fragment(Name);
-            message.Fragment(Cluster.Width + " by " + Cluster.Height);
+            message.Fragment(ModStrings.Size(Cluster.Width, Cluster.Height));
             message.PushRelativeCoordinates(new Vector2((int)near.x - (int)hp.x, (int)near.y - (int)hp.y));
-            message.Fragment(pct + "% filled");
+            message.Fragment(ModStrings.Filled(pct));
         }
     }
 
@@ -373,7 +373,7 @@ namespace Tangledeeper.Gameplay {
             }
 
             if (!EnsureSnapshot(hero)) {
-                message.Fragment("nothing in range");
+                message.Fragment(ModStrings.NothingInRange);
                 return message;
             }
 
@@ -396,7 +396,7 @@ namespace Tangledeeper.Gameplay {
                 return message;
             }
 
-            message.Fragment("nothing in range");
+            message.Fragment(ModStrings.NothingInRange);
             return message;
         }
 
@@ -408,7 +408,7 @@ namespace Tangledeeper.Gameplay {
             }
 
             if (!EnsureSnapshot(hero)) {
-                message.Fragment("nothing in range");
+                message.Fragment(ModStrings.NothingInRange);
                 return message;
             }
 
@@ -451,11 +451,11 @@ namespace Tangledeeper.Gameplay {
             }
 
             if (!EnsureSnapshot(hero)) {
-                return new MessageBuilder().Fragment("nothing in range");
+                return new MessageBuilder().Fragment(ModStrings.NothingInRange);
             }
 
             if (_selected == null || !_snapshot.Contains(_selected)) {
-                return new MessageBuilder().Fragment("nothing selected");
+                return new MessageBuilder().Fragment(ModStrings.NothingSelected);
             }
 
             _selected.ReferencePoint(hero.GetPos(), _category == ScanCategory.Visible, out Vector2 target);
@@ -500,11 +500,11 @@ namespace Tangledeeper.Gameplay {
             }
 
             if (!EnsureSnapshot(hero)) {
-                return new MessageBuilder().Fragment("nothing in range");
+                return new MessageBuilder().Fragment(ModStrings.NothingInRange);
             }
 
             if (_selected == null || !_snapshot.Contains(_selected)) {
-                return new MessageBuilder().Fragment("nothing selected");
+                return new MessageBuilder().Fragment(ModStrings.NothingSelected);
             }
 
             ScanFeature selected = _selected;
@@ -528,11 +528,11 @@ namespace Tangledeeper.Gameplay {
             }
 
             if (!EnsureSnapshot(hero)) {
-                return new MessageBuilder().Fragment("nothing in range");
+                return new MessageBuilder().Fragment(ModStrings.NothingInRange);
             }
 
             if (_selected == null || !_snapshot.Contains(_selected)) {
-                return new MessageBuilder().Fragment("nothing selected");
+                return new MessageBuilder().Fragment(ModStrings.NothingSelected);
             }
 
             _selected.ReferencePoint(hero.GetPos(), _category == ScanCategory.Visible, out Vector2 at);
@@ -547,7 +547,7 @@ namespace Tangledeeper.Gameplay {
         public static MessageBuilder ToggleAutoJump() {
             _autoJump = !_autoJump;
             var message = new MessageBuilder();
-            message.Fragment(_autoJump ? "auto jump on" : "auto jump off");
+            message.Fragment(_autoJump ? ModStrings.AutoJumpOn : ModStrings.AutoJumpOff);
             if (_autoJump) {
                 HeroPC hero = GameMasterScript.heroPCActor;
                 if (hero != null) {
@@ -572,10 +572,10 @@ namespace Tangledeeper.Gameplay {
             }
 
             DoRescan(hero);
-            message.Fragment("rescanned");
+            message.Fragment(ModStrings.Rescanned);
             List<ScanFeature> view = View(_category, LiveIds());
             if (view.Count == 0) {
-                message.ListItem("nothing in range");
+                message.ListItem(ModStrings.NothingInRange);
                 return message;
             }
 
@@ -783,23 +783,23 @@ namespace Tangledeeper.Gameplay {
         private static string Label(ScanCategory cat) {
             switch (cat) {
                 case ScanCategory.All:
-                    return "All";
+                    return ModStrings.ScanAll;
                 case ScanCategory.Visible:
-                    return "Visible";
+                    return ModStrings.ScanVisible;
                 case ScanCategory.Monsters:
-                    return "Monsters";
+                    return ModStrings.ScanMonsters;
                 case ScanCategory.Items:
-                    return "Items";
+                    return ModStrings.ScanItems;
                 case ScanCategory.Services:
-                    return "Services";
+                    return ModStrings.ScanServices;
                 case ScanCategory.Stairs:
-                    return "Stairs";
+                    return ModStrings.ScanStairs;
                 case ScanCategory.Objects:
-                    return "Objects";
+                    return ModStrings.ScanObjects;
                 case ScanCategory.Terrain:
-                    return "Terrain";
+                    return ModStrings.ScanTerrain;
                 default:
-                    return "Other";
+                    return ModStrings.ScanOther;
             }
         }
 

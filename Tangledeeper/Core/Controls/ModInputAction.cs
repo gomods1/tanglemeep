@@ -121,13 +121,18 @@ namespace Tangledeeper.Controls {
 
         // Exploration cursor control (free play). Move steps the cursor (the speculation ring),
         // CursorSkip (Shift+ring) skips to the next terrain/shape change or occupant; the rest are
-        // its read/follow/recenter verbs.
+        // its read/follow/recenter verbs. CursorChallenge is the game's examine-mode confirm on the
+        // cursor's tile (attack a charmed or neutral creature, command your own pet).
         CursorRead,
         CursorExamine,
         CursorSkip,
         CursorFollowToggle,
         CursorRecenter,
         CursorWalk,
+        CursorChallenge,
+
+        // Shift+semicolon: the healing flask's hover text (what it restores).
+        ReadFlask,
 
         // Scanner: navigating the categorized, distance-sorted map readout. Two axes —
         // category (the broad bucket, with "visible" and "all" buckets spanning every feature)

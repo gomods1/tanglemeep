@@ -115,7 +115,7 @@ namespace Tangledeeper.Overlays {
                 message.Fragment(ModStrings.BreedSelected);
             }
 
-            message.ListItem("level " + tcm.monsterObject.myStats.GetLevel());
+            message.ListItem(ModStrings.Level(tcm.monsterObject.myStats.GetLevel()));
             message.ListItem(ModStrings.Happiness);
             message.Fragment(GameLabelReader.Clean(tcm.GetHappinessString()));
             message.ListItem(GameLabelReader.Clean(tcm.GetRarityString()));

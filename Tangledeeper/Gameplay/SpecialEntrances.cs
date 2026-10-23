@@ -1,3 +1,5 @@
+using Tangledeeper.Speech;
+
 namespace Tangledeeper.Gameplay {
     /// <summary>
     /// Map features the mod deliberately re-categorizes for navigation because the game models them as
@@ -19,7 +21,7 @@ namespace Tangledeeper.Gameplay {
 
         /// <summary>The label the radar and scanner speak for the Waterway entrance, in place of the
         /// trigger NPC's (empty) display name.</summary>
-        public const string WaterwayLabel = "Riverstone Waterway entrance";
+        public static string WaterwayLabel => ModStrings.WaterwayEntrance;
 
         /// <summary>Whether this actor is an entrance the mod presents as a staircase.</summary>
         public static bool IsStairsLikeEntrance(Actor actor) {

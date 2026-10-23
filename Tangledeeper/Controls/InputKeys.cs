@@ -106,9 +106,11 @@ namespace Tangledeeper.Controls {
 
         /// <summary>
         /// Text entry (<see cref="Ui.TextEntry"/>), consulted only while an edit is active, when it owns
-        /// the whole keyboard: letters (Shift = capital), digits, space, hyphen, apostrophe and period
-        /// type; Backspace deletes; Right arrow (or End) keeps the existing text to add to it; Enter
-        /// accepts; Escape cancels; Tab (or Ctrl+K) reads back the text.
+        /// the whole keyboard: any character the keyboard layout types is typed (accented letters, ñ,
+        /// punctuation); Backspace deletes; Right arrow (or End) keeps the existing text to add to it;
+        /// Enter accepts; Escape cancels; Tab (or Ctrl+K) reads back the text. The dev server's injected
+        /// keys have no layout, so on a frame with nothing typed, letters (Shift = capital), digits,
+        /// space, hyphen, apostrophe and period are mapped by key.
         /// </summary>
         public static ModInputAction? TextEdit() {
             bool shift = KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift);
@@ -129,6 +131,18 @@ namespace Tangledeeper.Controls {
                 return ModInputAction.Of(ModInputKind.TextKeep);
             }
             if (ctrl) {
+                return null;
+            }
+            string typedText = KeyState.Typed();
+            foreach (char typed in typedText) {
+                if (!char.IsControl(typed)) {
+                    return TextChar(typed);
+                }
+            }
+            // Nothing typed through the layout this frame: a key-by-key reading, for injected keys.
+            // Skipped when the layout typed anything (even a lone Backspace or Enter character), so
+            // a typed character is never entered twice.
+            if (typedText.Length > 0) {
                 return null;
             }
             for (KeyCode k = KeyCode.A; k <= KeyCode.Z; k++) {
@@ -223,6 +237,12 @@ namespace Tangledeeper.Controls {
             }
             if (KeyState.Down(KeyCode.Quote)) {
                 return ModInputAction.Of(ModInputKind.RepeatLast);
+            }
+            // Shift+semicolon reads the healing flask. Bare semicolon uses it (the game's key); a
+            // claimed key skips the game's input that frame, so Shift does not also drink.
+            if (KeyState.Down(KeyCode.Semicolon)
+                && (KeyState.Held(KeyCode.LeftShift) || KeyState.Held(KeyCode.RightShift))) {
+                return ModInputAction.Of(ModInputKind.ReadFlask);
             }
 
             // Combat-log history: Ctrl+[ steps to the older message, Ctrl+] to the newer. The game
@@ -401,7 +421,8 @@ namespace Tangledeeper.Controls {
         /// <c>u i o / j l / m , .</c> map to NW N NE / W E / SW S SE. Holding Shift turns a ring key
         /// into a skip (jump to the next terrain/shape change or occupant). K reads the cursor's tile
         /// (short form); Shift+K examines it in full (the game's tooltip, including hazard effects);
-        /// Alt+K toggles follow mode; Ctrl+K returns the cursor to the hero. These keys are all
+        /// Alt+K toggles follow mode; Ctrl+K returns the cursor to the hero; Alt+Shift+K challenges
+        /// the creature there (see <see cref="ModInputKind.CursorChallenge"/>). These keys are all
         /// unbound in the forced Default game layout, so claiming them shadows nothing.
         /// </summary>
         public static ModInputAction? CursorKeys() {
@@ -409,6 +430,9 @@ namespace Tangledeeper.Controls {
             if (KeyState.Down(KeyCode.K)) {
                 bool alt = KeyState.Held(KeyCode.LeftAlt) || KeyState.Held(KeyCode.RightAlt);
                 bool ctrl = KeyState.Held(KeyCode.LeftControl) || KeyState.Held(KeyCode.RightControl);
+                if (alt && shift && !ctrl) {
+                    return ModInputAction.Of(ModInputKind.CursorChallenge);
+                }
                 if (alt) {
                     return ModInputAction.Of(ModInputKind.CursorFollowToggle);
                 }

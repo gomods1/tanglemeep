@@ -1,4 +1,5 @@
 using HarmonyLib;
+using UnityEngine;
 
 namespace Tangledeeper.Patches {
     /// <summary>
@@ -19,6 +20,24 @@ namespace Tangledeeper.Patches {
         private static bool Prefix(ref bool __result) {
             __result = false;
             return false;
+        }
+    }
+
+    /// <summary>
+    /// The second mouse-follow path: <c>UIManagerScript.UpdateHoverBarState</c> (run every few
+    /// frames) moves the targeting cursor to the mouse's tile whenever the mouse position differs
+    /// from the last one it saw — a check not gated by <c>PhysicalMouseTouched</c>. That last position
+    /// starts at the screen origin, so the first targeting of a session would jump the cursor to
+    /// wherever the idle mouse sits. Recording the current position first makes the check see no
+    /// movement, so only the keyboard moves the cursor.
+    /// </summary>
+    [HarmonyPatch(typeof(UIManagerScript), nameof(UIManagerScript.UpdateHoverBarState))]
+    internal static class HoverBarMouse_Patch {
+        private static readonly AccessTools.FieldRef<UIManagerScript, Vector3> LastMouse =
+            AccessTools.FieldRefAccess<UIManagerScript, Vector3>("lastMouseTouchPosition");
+
+        private static void Prefix(UIManagerScript __instance) {
+            LastMouse(__instance) = Input.mousePosition;
         }
     }
 }

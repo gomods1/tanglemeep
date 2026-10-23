@@ -9,11 +9,10 @@ namespace Tangledeeper.Gameplay {
     /// runs every frame. <see cref="ToggleSpoken"/> is the common "flip Enabled and announce it" helper.
     /// </summary>
     internal abstract class NavAid {
-        public string Name { get; }
+        public abstract string Name { get; }
         public bool Enabled;
 
-        protected NavAid(string name, bool enabled) {
-            Name = name;
+        protected NavAid(bool enabled) {
             Enabled = enabled;
         }
 
@@ -24,7 +23,7 @@ namespace Tangledeeper.Gameplay {
 
         protected MessageBuilder ToggleSpoken() {
             Enabled = !Enabled;
-            return new MessageBuilder().Fragment(Name).Fragment(Enabled ? "on" : "off");
+            return new MessageBuilder().Fragment(Name).Fragment(Enabled ? ModStrings.On : ModStrings.Off);
         }
     }
 
@@ -35,7 +34,9 @@ namespace Tangledeeper.Gameplay {
     /// with monster-moved pings on one shared timeline — so this aid only owns the keys and the toggle.
     /// </summary>
     internal sealed class WallEchoAid : NavAid {
-        public WallEchoAid() : base("wall echo", enabled: true) { }
+        public WallEchoAid() : base(enabled: true) { }
+
+        public override string Name => ModStrings.WallEcho;
 
         public override MessageBuilder OnCtrl() => ToggleSpoken();
 

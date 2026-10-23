@@ -88,6 +88,7 @@ namespace Tangledeeper.Overlays {
                 screen.itemColumn != null ? HeldObjects(screen.itemColumn) : null;
 
             BuildSortRow(builder, items);
+            SearchBox.Add(builder, screen.invSearchbar, "inv");
             BuildItemRows(builder, items);
         }
 
@@ -101,20 +102,20 @@ namespace Tangledeeper.Overlays {
             builder.AddLabel(
                 ControlId.Structural("inv:sort:anchor"),
                 ctx => {
-                    ctx.Message.Fragment("Inventory");
-                    ctx.Message.ListItem(count + (count == 1 ? " item" : " items"));
-                    ctx.Message.ListItem("sorted by " + SortName(Switch_UIInventoryScreen.lastSortType));
+                    ctx.Message.Fragment(ModStrings.InventoryHeader);
+                    ctx.Message.ListItem(ModStrings.ItemCount(count));
+                    ctx.Message.ListItem(ModStrings.SortedBy(SortName(Switch_UIInventoryScreen.lastSortType)));
                     if (!Switch_UIInventoryScreen.lastSortForward) {
-                        ctx.Message.Fragment("reversed");
+                        ctx.Message.Fragment(ModStrings.Reversed);
                     }
                 }
             );
 
-            AddSortButton(builder, "type", InventorySortTypes.ITEMTYPE);
-            AddSortButton(builder, "name", InventorySortTypes.ALPHA);
-            AddSortButton(builder, "value", InventorySortTypes.VALUE);
-            AddSortButton(builder, "rank", InventorySortTypes.RANK);
-            AddSortButton(builder, "rarity", InventorySortTypes.RARITY);
+            AddSortButton(builder, InventorySortTypes.ITEMTYPE);
+            AddSortButton(builder, InventorySortTypes.ALPHA);
+            AddSortButton(builder, InventorySortTypes.VALUE);
+            AddSortButton(builder, InventorySortTypes.RANK);
+            AddSortButton(builder, InventorySortTypes.RARITY);
 
             builder.EndRow();
         }
@@ -123,15 +124,15 @@ namespace Tangledeeper.Overlays {
         // it sorts the bag, plays the cue, flips direction when re-pressing the active sort, and
         // refreshes the column (so our next rebuild reads the new order). We speak the resulting
         // sort state. The cursor stays on the button (stable key).
-        private static void AddSortButton(IOverlayBuilder builder, string word, InventorySortTypes sort) {
+        private static void AddSortButton(IOverlayBuilder builder, InventorySortTypes sort) {
             builder.AddClickable(
                 ControlId.Structural("inv:sortbtn:" + sort),
-                ctx => ctx.Message.Fragment("sort by " + word),
+                ctx => ctx.Message.Fragment(ModStrings.SortBy(SortName(sort))),
                 (ctx, mods) => {
                     UIManagerScript.singletonUIMS.SortPlayerInventory((int)sort);
-                    ctx.Message.Fragment("sorted by " + SortName(Switch_UIInventoryScreen.lastSortType));
+                    ctx.Message.Fragment(ModStrings.SortedBy(SortName(Switch_UIInventoryScreen.lastSortType)));
                     if (!Switch_UIInventoryScreen.lastSortForward) {
-                        ctx.Message.Fragment("reversed");
+                        ctx.Message.Fragment(ModStrings.Reversed);
                     }
                 }
             );
@@ -140,17 +141,17 @@ namespace Tangledeeper.Overlays {
         private static string SortName(InventorySortTypes sort) {
             switch (sort) {
                 case InventorySortTypes.ALPHA:
-                    return "name";
+                    return ModStrings.SortName;
                 case InventorySortTypes.RARITY:
-                    return "rarity";
+                    return ModStrings.SortRarity;
                 case InventorySortTypes.VALUE:
-                    return "value";
+                    return ModStrings.SortValue;
                 case InventorySortTypes.ITEMTYPE:
-                    return "type";
+                    return ModStrings.SortType;
                 case InventorySortTypes.RANK:
-                    return "rank";
+                    return ModStrings.SortRank;
                 case InventorySortTypes.CONSUMABLETYPE:
-                    return "category";
+                    return ModStrings.SortCategory;
                 default:
                     return sort.ToString().ToLowerInvariant();
             }
@@ -162,7 +163,7 @@ namespace Tangledeeper.Overlays {
             if (items == null || items.Count == 0) {
                 builder.AddLabel(
                     ControlId.Structural("inv:empty"),
-                    ctx => ctx.Message.Fragment("No items")
+                    ctx => ctx.Message.Fragment(ModStrings.NoItems)
                 );
                 return;
             }
@@ -173,7 +174,8 @@ namespace Tangledeeper.Overlays {
                 }
 
                 int uid = item.actorUniqueID;
-                string primary = item.IsItemFood() ? "eat" : "use";
+                bool food = item.IsItemFood();
+                string primary = food ? "eat" : "use";
                 // A distinct row key per item so up/down never preserves a column (see class docs);
                 // it just has to be non-equal to its neighbours' keys.
                 builder.StartRow("item:" + uid);
@@ -201,7 +203,7 @@ namespace Tangledeeper.Overlays {
                     ControlId.Structural("inv:action:" + primary + ":" + uid),
                     item,
                     new NodeVtable {
-                        Label = ctx => ctx.Message.Fragment(primary),
+                        Label = ctx => ctx.Message.Fragment(food ? ModStrings.EatAction : ModStrings.UseAction),
                         OnClick = (ctx, mods) => UseItem(ctx, item),
                     }
                 );
@@ -210,7 +212,7 @@ namespace Tangledeeper.Overlays {
                     ControlId.Structural("inv:action:drop:" + uid),
                     item,
                     new NodeVtable {
-                        Label = ctx => ctx.Message.Fragment("drop"),
+                        Label = ctx => ctx.Message.Fragment(ModStrings.DropAction),
                         OnClick = (ctx, mods) => DropItem(ctx, item),
                     }
                 );
@@ -219,7 +221,7 @@ namespace Tangledeeper.Overlays {
                     ControlId.Structural("inv:action:fav:" + uid),
                     item,
                     new NodeVtable {
-                        Label = ctx => ctx.Message.Fragment(item.favorite ? "unfavorite" : "favorite"),
+                        Label = ctx => ctx.Message.Fragment(item.favorite ? ModStrings.UnfavoriteAction : ModStrings.FavoriteAction),
                         OnClick = (ctx, mods) => ToggleFavorite(ctx, item),
                     }
                 );
@@ -228,7 +230,7 @@ namespace Tangledeeper.Overlays {
                     ControlId.Structural("inv:action:trash:" + uid),
                     item,
                     new NodeVtable {
-                        Label = ctx => ctx.Message.Fragment(item.vendorTrash ? "untrash" : "trash"),
+                        Label = ctx => ctx.Message.Fragment(item.vendorTrash ? ModStrings.UntrashAction : ModStrings.TrashAction),
                         OnClick = (ctx, mods) => ToggleTrash(ctx, item),
                     }
                 );
@@ -239,15 +241,15 @@ namespace Tangledeeper.Overlays {
 
         private static void ItemSummary(MessageBuilder message, Item item) {
             if (item.favorite) {
-                message.Fragment("favorite");
+                message.Fragment(ModStrings.FavoriteMark);
             }
 
             if (item.vendorTrash) {
-                message.Fragment("trash");
+                message.Fragment(ModStrings.TrashMark);
             }
 
             if (item.newlyPickedUp) {
-                message.Fragment("new");
+                message.Fragment(ModStrings.NewMark);
             }
 
             message.Fragment(GameLabelReader.Clean(item.displayName));
@@ -298,12 +300,12 @@ namespace Tangledeeper.Overlays {
             if (item.IsItemFood()) {
                 if (GameMasterScript.heroPCActor.myStats.CheckHasStatusName("status_foodfull")) {
                     UIManagerScript.PlayCursorSound("Error");
-                    ctx.Message.Fragment("too full to eat");
+                    ctx.Message.Fragment(ModStrings.TooFullToEat);
                     return;
                 }
             } else if (!item.CanBeUsed()) {
                 UIManagerScript.PlayCursorSound("Error");
-                ctx.Message.Fragment("can't use that");
+                ctx.Message.Fragment(ModStrings.CantUse);
                 return;
             }
 
@@ -317,7 +319,7 @@ namespace Tangledeeper.Overlays {
         private static void DropItem(OverlayCtx ctx, Item item) {
             if (item is Consumable consumable && consumable.Quantity > 1) {
                 UIManagerScript.PlayCursorSound("Error");
-                ctx.Message.Fragment("can't drop part of a stack yet");
+                ctx.Message.Fragment(ModStrings.CantDropPartOfStack);
                 return;
             }
 
@@ -327,7 +329,7 @@ namespace Tangledeeper.Overlays {
             // item list (the game's own drop path follows it with this). We read that cache, so
             // without the refresh the dropped item lingers in our list.
             UIManagerScript.UpdateFullScreenUIContent();
-            ctx.Message.Fragment("dropped").Fragment(name);
+            ctx.Message.Fragment(ModStrings.Dropped).Fragment(name);
         }
 
         // Favorite and trash are mutually exclusive flags (setting one clears the other), and these
@@ -342,10 +344,10 @@ namespace Tangledeeper.Overlays {
             if (item.favorite) {
                 item.vendorTrash = false;
                 UIManagerScript.PlayCursorSound("GetSparkle");
-                ctx.Message.Fragment("favorited");
+                ctx.Message.Fragment(ModStrings.Favorited);
             } else {
                 UIManagerScript.PlayCursorSound("UITock");
-                ctx.Message.Fragment("no longer favorite");
+                ctx.Message.Fragment(ModStrings.NoLongerFavorite);
             }
         }
 
@@ -354,10 +356,10 @@ namespace Tangledeeper.Overlays {
             if (item.vendorTrash) {
                 item.favorite = false;
                 UIManagerScript.PlayCursorSound("UITick");
-                ctx.Message.Fragment("marked as trash");
+                ctx.Message.Fragment(ModStrings.MarkedTrash);
             } else {
                 UIManagerScript.PlayCursorSound("UITock");
-                ctx.Message.Fragment("no longer trash");
+                ctx.Message.Fragment(ModStrings.NoLongerTrash);
             }
         }
     }

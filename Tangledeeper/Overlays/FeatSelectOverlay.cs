@@ -1,4 +1,5 @@
 using Tangledeeper.Focus;
+using Tangledeeper.Speech;
 using Tangledeeper.Ui;
 
 namespace Tangledeeper.Overlays {
@@ -122,7 +123,7 @@ namespace Tangledeeper.Overlays {
             string text = !string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(desc)
                 ? name + ". " + desc
                 : name ?? desc;
-            return button.toggled ? "selected, " + text : text;
+            return button.toggled ? ModStrings.SelectedItem(text) : text;
         }
 
         private static string DialogBody() {

@@ -307,8 +307,15 @@ per frame from the pump.
 - **Reuse the game's own strings.** Tangledeep centralizes text in `StringManager`
   (`GetString(refName)`) and has pre-built description builders
   (`BuildHoverTextFromMonster`, `GetInformationForTooltip`, ...). Speak those; don't
-  hardcode. Mod-authored strings go in one central place (for future translation), not
-  inline literals.
+  hardcode. Mod-authored strings live only in `Core/Speech/ModStrings.cs`, never as inline
+  literals, and are **localized**: each member is English text through `T(...)` (fixed) or
+  `F(nameof(X), "template {0}", ...)` (composed; singular forms use the key `X_one`), and
+  `ModStrings.Es/De/Ja/Zh.cs` map member names to translations, falling back to English. The
+  language follows the game's stored preference (`Plugin.SyncLanguage`). **Adding or renaming a
+  phrase means adding it to all four tables** — `ModStringsLocalizationTests` fails on a missing
+  or stale key or a placeholder mismatch. Use the game's terms (its tables for each language are
+  in the asset bundles `StreamingAssets/localization*`). Never capture a phrase in a static
+  field: read it when speaking, so a language switch is heard at once.
 - **Speech only accepts a MessageBuilder.** `PrismSpeech.Speak(MessageBuilder)` is the
   one speech entry point — there is no string overload — so every spoken message is
   composed through the builder's separation discipline and the single chokepoint can

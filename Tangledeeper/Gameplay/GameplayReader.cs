@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using HarmonyLib;
 using Tangledeeper.Controls;
 using Tangledeeper.Focus;
 using Tangledeeper.Speech;
+using TMPro;
 using UnityEngine;
 
 namespace Tangledeeper.Gameplay {
@@ -102,6 +104,9 @@ namespace Tangledeeper.Gameplay {
                 case ModInputKind.ReadStatus:
                     ReadStatus(message, hero);
                     break;
+                case ModInputKind.ReadFlask:
+                    ReadFlask(message);
+                    break;
                 case ModInputKind.CycleAllyNext:
                     AllyReader.Cycle(message, hero, 1);
                     break;
@@ -135,9 +140,9 @@ namespace Tangledeeper.Gameplay {
 
         private static void ReadStatus(MessageBuilder message, HeroPC hero) {
             StatBlock stats = hero.myStats;
-            Bar(message.ListItem(), stats, StatTypes.HEALTH, "hp");
-            Bar(message.ListItem(), stats, StatTypes.STAMINA, "sta");
-            Bar(message.ListItem(), stats, StatTypes.ENERGY, "eng");
+            Bar(message.ListItem(), stats, StatTypes.HEALTH, ModStrings.HpBar);
+            Bar(message.ListItem(), stats, StatTypes.STAMINA, ModStrings.StaminaBar);
+            Bar(message.ListItem(), stats, StatTypes.ENERGY, ModStrings.EnergyBar);
             // Charge toward an extra turn, shown in the HUD as "Extra Turn: N%". Player-only
             // (the action timer is a hero concept; pets/allies have no equivalent display).
             int ct = hero.GetActionTimerDisplay();
@@ -145,9 +150,30 @@ namespace Tangledeeper.Gameplay {
                 ct = 0;
             }
 
-            message.ListItem(ct + " percent ct");
-            message.ListItem("Level " + stats.GetLevel());
+            message.ListItem(ModStrings.ChargeTime(ct));
+            message.ListItem(ModStrings.Level(stats.GetLevel()));
+            // Dawn of Dragons' limit meter, shown only on mouse hover: "Dragon Limit: 40%".
+            if (hero.myAbilities.IsDragonSoulEquipped()) {
+                StringManager.SetTag(0, hero.GetVisualLimitBreakAmount() + StringManager.GetLocalizedSymbol(AbbreviatedSymbols.PERCENT));
+                message.ListItem(GameLabelReader.Clean(StringManager.GetString("misc_xp2_limitbreak")));
+            }
+            GamblerHand.AppendHand(message, hero);
             AppendStatuses(message, stats);
+        }
+
+        // The game's hover panel for one HUD element; private on UIManagerScript.
+        private static readonly AccessTools.FieldRef<TextMeshProUGUI> HoverInfoText =
+            AccessTools.StaticFieldRefAccess<TextMeshProUGUI>(AccessTools.Field(typeof(UIManagerScript), "uiPlayerSkillInfo"));
+
+        // The healing flask's hover text (Shift+semicolon): how much it restores and over how many
+        // turns, which the game computes only for the hover panel. Filled the way a hover does, read,
+        // then hidden again as when the pointer leaves.
+        private static void ReadFlask(MessageBuilder message) {
+            UIManagerScript ums = UIManagerScript.singletonUIMS;
+            ums.MouseoverFetchAbilityInfo(100);
+            string text = GameLabelReader.Clean(HoverInfoText().text);
+            ums.MouseoverFetchAbilityInfo(-1);
+            message.Fragment(text);
         }
 
         /// <summary>
@@ -182,12 +208,12 @@ namespace Tangledeeper.Gameplay {
             }
 
             foreach (StatusEffect status in ordered) {
-                message.ListItem(status.isPositive ? null : "bad:");
+                message.ListItem(status.isPositive ? null : ModStrings.BadStatus);
                 message.Fragment(GameLabelReader.Clean(status.abilityName));
                 message.PushQuantity(counts[status.refName]);
                 // Temporary effects carry a turn count; permanent ones do not.
                 if (!status.CheckDurTriggerOn(StatusTrigger.PERMANENT)) {
-                    message.Fragment(status.curDuration + " turns");
+                    message.Fragment(ModStrings.Turns((int)status.curDuration));
                 }
             }
         }
@@ -235,13 +261,13 @@ namespace Tangledeeper.Gameplay {
                 } else {
                     int pct = a is Fighter f ? (int)(f.myStats.GetCurStatAsPercentOfMax(StatTypes.HEALTH) * 100f) : 100;
                     if (pct < 100) {
-                        extra = pct + "% hp";
+                        extra = ModStrings.HpPercent(pct);
                     }
                 }
                 found.Add((name, dx, dy, Math.Abs(dx) + Math.Abs(dy), extra));
             }
 
-            Emit(message, found, "no monsters in sight");
+            Emit(message, found, ModStrings.NoMonstersInSight);
         }
 
         /// <summary>
@@ -268,7 +294,7 @@ namespace Tangledeeper.Gameplay {
                 found.Add((poi.Name, dx, dy, Math.Abs(dx) + Math.Abs(dy), (string)null));
             }
 
-            Emit(message, found, "no points of interest in sight");
+            Emit(message, found, ModStrings.NoPointsOfInterest);
         }
 
         // A scanned entity belongs in the points-of-interest read when its category is a real feature —
@@ -303,7 +329,7 @@ namespace Tangledeeper.Gameplay {
                 found.Add((TerrainFeature.Name(cluster.Kind), dx, dy, Math.Abs(dx) + Math.Abs(dy), (string)null));
             }
 
-            Emit(message, found, "no terrain in sight");
+            Emit(message, found, ModStrings.NoTerrainInSight);
         }
 
         // Speak an in-sight list nearest-first (Manhattan distance, ties broken by offset for a stable,

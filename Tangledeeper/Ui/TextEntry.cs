@@ -12,8 +12,8 @@ namespace Tangledeeper.Ui {
     /// in-game), echoes each typed character, speaks what Backspace removes, writes the result into
     /// the game's field on Enter — where the game reads it on its own confirm — and leaves the field
     /// untouched on Escape. The existing text starts selected, like a field that just got focus, so
-    /// typing replaces it; Right arrow keeps it to add to its end. Letters (Shift for capitals),
-    /// digits, space, hyphen, apostrophe and period are accepted: what names need.
+    /// typing replaces it; Right arrow keeps it to add to its end. Whatever the keyboard layout types
+    /// is accepted, so names and searches can hold accented letters.
     /// </summary>
     internal static class TextEntry {
         private static TMP_InputField _field;

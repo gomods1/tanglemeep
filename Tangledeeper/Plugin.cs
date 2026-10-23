@@ -94,6 +94,8 @@ namespace Tangledeeper {
             _dispatcher.Register(new CasinoOverlay().Handler);         // casino: slots, blackjack, cee-lo
             _dispatcher.Register(new CampaignSelectOverlay().Handler); // CAMPAIGNSELECT (Legend of Shara)
             _dispatcher.Register(new CreditsOverlay().Handler);        // end credits
+            _dispatcher.Register(new ModBrowserOverlay().Handler);     // installed mods (over the title menu)
+            _dispatcher.Register(new PopupOverlay().Handler);          // title popups: leaderboards, Steam
             UiRuntime.Dispatcher = _dispatcher;
 
             try {
@@ -109,6 +111,16 @@ namespace Tangledeeper {
             _devServer.Start();
         }
 
+        // The language the player picked is the stored preference: the game loads its own strings in
+        // it at startup (the launch screen reads it before StringManager does), and the title's
+        // language row changes it at once. Its store is filled when the launch screen wakes.
+        private static void SyncLanguage() {
+            if (TDPlayerPrefs.dictEnumToStringData == null) {
+                return;
+            }
+            ModStrings.Language = StringManager.TryGetGameLanguageFromPlayerPrefs().ToString();
+        }
+
         private void Update() {
             // Run any queued dev eval jobs on the main thread (no-op when disabled).
             Stage("dev server", _devServer.Pump);
@@ -119,13 +131,16 @@ namespace Tangledeeper {
                 Stage("keymap", () => _keymapApplied = KeymapPatch.TryApplyWhenReady());
             }
 
+            // Mod phrases follow the game's language (see SyncLanguage); before anything is spoken.
+            Stage("language", SyncLanguage);
+
             // Speak a one-time "ready" line once the backend has had a few frames to come up,
             // so the player knows the mod is active.
             if (_startupFrames >= 0 && --_startupFrames < 0) {
                 _speech?.Speak(new MessageBuilder()
                     .Fragment(PluginName)
                     .Fragment(PluginVersion)
-                    .Fragment("ready."));
+                    .Fragment(ModStrings.Ready));
             }
 
             // A dialog's typewriter is a purely visual reveal: we read the full text immediately, and
@@ -218,6 +233,9 @@ namespace Tangledeeper {
             // Low/critical health warning. Interrupts — survival in a permadeath game trumps
             // whatever else is queued.
             Stage("health", () => _speech?.Speak(HealthWatcher.Poll()));
+
+            // A Gambler's newly drawn cards, which the game shows only as floating text.
+            Stage("gambler hand", () => _speech?.Speak(GamblerHand.Poll(), interrupt: false));
         }
 
         // Distinct per-stage failures already logged; a stage runs every frame, so a persistent

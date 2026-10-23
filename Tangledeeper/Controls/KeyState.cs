@@ -40,6 +40,18 @@ namespace Tangledeeper.Controls {
             return Input.GetKey(key) || IsInjected(key);
         }
 
+        /// <summary>The characters the keyboard typed this frame, through the player's layout (so an
+        /// ñ, an accented letter from a dead key, or a shifted symbol arrive as typed). Physical
+        /// typing only; injected chords are keys, read with <see cref="InjectedDown"/>.</summary>
+        public static string Typed() {
+            return Input.inputString ?? "";
+        }
+
+        /// <summary>True when <paramref name="key"/> is part of the injected chord this frame.</summary>
+        public static bool InjectedDown(KeyCode key) {
+            return IsInjected(key);
+        }
+
         private static bool IsInjected(KeyCode key) {
             return _injectedFrame == Time.frameCount && Injected.Contains(key);
         }

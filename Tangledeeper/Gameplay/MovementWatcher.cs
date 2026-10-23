@@ -62,7 +62,7 @@ namespace Tangledeeper.Gameplay {
                 foreach (Item item in items) {
                     string name = GameLabelReader.Clean(item.GetNameForUI());
                     if (name != null) {
-                        message.ListItem("item: " + name);
+                        message.ListItem(ModStrings.ItemOnTile(name));
                         notable = true;
                     }
                 }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Tangledeeper.Speech;
 
 namespace Tangledeeper.Gameplay {
     /// <summary>
@@ -29,13 +30,13 @@ namespace Tangledeeper.Gameplay {
         public static string Name(int kind) {
             switch ((SpecialMapObject)kind) {
                 case SpecialMapObject.WATER:
-                    return "water";
+                    return ModStrings.Water;
                 case SpecialMapObject.MUD:
-                    return "mud";
+                    return ModStrings.Mud;
                 case SpecialMapObject.LAVA:
-                    return "lava";
+                    return ModStrings.Lava;
                 case SpecialMapObject.ELECTRIC:
-                    return "electrified";
+                    return ModStrings.Electrified;
                 default:
                     return ((SpecialMapObject)kind).ToString().ToLowerInvariant();
             }

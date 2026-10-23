@@ -1,4 +1,5 @@
 using System.Text;
+using Tangledeeper.Speech;
 
 namespace Tangledeeper.Gameplay {
     /// <summary>
@@ -15,14 +16,14 @@ namespace Tangledeeper.Gameplay {
         /// </summary>
         public static string Offset(int dx, int dy) {
             if (dx == 0 && dy == 0) {
-                return "here";
+                return ModStrings.Here;
             }
 
             var sb = new StringBuilder();
             if (dx > 0) {
-                sb.Append(dx).Append(" right");
+                sb.Append(ModStrings.OffsetRight(dx));
             } else if (dx < 0) {
-                sb.Append(-dx).Append(" left");
+                sb.Append(ModStrings.OffsetLeft(-dx));
             }
 
             if (dy != 0) {
@@ -30,7 +31,7 @@ namespace Tangledeeper.Gameplay {
                     sb.Append(", ");
                 }
 
-                sb.Append(dy > 0 ? dy + " up" : -dy + " down");
+                sb.Append(dy > 0 ? ModStrings.OffsetUp(dy) : ModStrings.OffsetDown(-dy));
             }
 
             return sb.ToString();
@@ -46,31 +47,31 @@ namespace Tangledeeper.Gameplay {
                 e = dx > 0,
                 w = dx < 0;
             if (n && e) {
-                return "northeast";
+                return ModStrings.Northeast;
             }
             if (n && w) {
-                return "northwest";
+                return ModStrings.Northwest;
             }
             if (s && e) {
-                return "southeast";
+                return ModStrings.Southeast;
             }
             if (s && w) {
-                return "southwest";
+                return ModStrings.Southwest;
             }
             if (n) {
-                return "north";
+                return ModStrings.North;
             }
             if (s) {
-                return "south";
+                return ModStrings.South;
             }
             if (e) {
-                return "east";
+                return ModStrings.East;
             }
             if (w) {
-                return "west";
+                return ModStrings.West;
             }
 
-            return "here";
+            return ModStrings.Here;
         }
 
         /// <summary>King-move (Chebyshev) distance in tiles — the number of steps to walk there.</summary>

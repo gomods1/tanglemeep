@@ -48,6 +48,9 @@ namespace Tangledeeper.Gameplay {
                 case ModInputKind.CursorWalk:
                     spoken = ExplorationCursor.Walk();
                     break;
+                case ModInputKind.CursorChallenge:
+                    spoken = ExplorationCursor.Challenge();
+                    break;
                 default:
                     spoken = null;
                     break;
@@ -161,7 +164,7 @@ namespace Tangledeeper.Gameplay {
 
             var message = new MessageBuilder();
             if (edge) {
-                message.Fragment("edge");
+                message.Fragment(ModStrings.Edge);
             }
             AppendRead(message, differential: true, withCoords: false, playCues: true);
             return message;
@@ -214,13 +217,13 @@ namespace Tangledeeper.Gameplay {
 
             var message = new MessageBuilder();
             if (count == 0) {
-                message.Fragment("edge");
+                message.Fragment(ModStrings.Edge);
                 AppendRead(message, differential: false, withCoords: false, playCues: true);
                 return message;
             }
 
             CursorSounds.PlaySkipped();
-            message.Fragment("skipped").Fragment(count + (count == 1 ? " tile" : " tiles"));
+            message.Fragment(ModStrings.Skipped).Fragment(ModStrings.Tiles(count));
             message.ListItemForcedComma();
             AppendRead(message, differential: false, withCoords: false, playCues: true);
             return message;
@@ -271,11 +274,11 @@ namespace Tangledeeper.Gameplay {
             message.ListItem();
 
             if (!Visibility.Explored(x, y)) {
-                message.Fragment("unexplored");
+                message.Fragment(ModStrings.Unexplored);
                 return message;
             }
             if (Visibility.Blurred(x, y)) {
-                message.Fragment("blurred");
+                message.Fragment(ModStrings.Blurred);
             }
 
             MapTileData tile = MapMasterScript.GetTile(pos);
@@ -291,13 +294,13 @@ namespace Tangledeeper.Gameplay {
             _follow = !_follow;
             var message = new MessageBuilder();
             if (_follow) {
-                message.Fragment("cursor follow on");
+                message.Fragment(ModStrings.CursorFollowOn);
                 if (hero != null) {
                     CenterOnHero(hero);
                     AppendRead(message, differential: false, withCoords: false, playCues: true);
                 }
             } else {
-                message.Fragment("cursor follow off");
+                message.Fragment(ModStrings.CursorFollowOff);
             }
             return message;
         }
@@ -311,7 +314,7 @@ namespace Tangledeeper.Gameplay {
 
             CenterOnHero(hero);
             var message = new MessageBuilder();
-            message.Fragment("centered");
+            message.Fragment(ModStrings.Centered);
             AppendRead(message, differential: false, withCoords: false, playCues: true);
             return message;
         }
@@ -325,6 +328,26 @@ namespace Tangledeeper.Gameplay {
 
             var target = new Vector2(_x, _y);
             return AutoWalk.Start(target, m => m.Fragment(ModStrings.Cursor).PushRelativeCoordinates(target - hero.GetPos()));
+        }
+
+        /// <summary>
+        /// Challenge the creature on the cursor's tile (Alt+Shift+K) — the game's examine-mode confirm,
+        /// whose key the mod reclaims: on a charmed or neutral monster it asks whether to attack it
+        /// (the game's own confirmation dialog, read like any dialog); on your own pet or summon it
+        /// opens its command menu. Otherwise the game's only route is the middle mouse button.
+        /// </summary>
+        public static MessageBuilder Challenge() {
+            HeroPC hero = GameMasterScript.heroPCActor;
+            if (hero == null || MapMasterScript.activeMap == null) {
+                return null;
+            }
+
+            MapTileData tile = MapMasterScript.GetTile(new Vector2(_x, _y));
+            if (GameMasterScript.gmsSingleton.CheckTileForFriendlyConversation(tile, rightClick: false)) {
+                return null; // a dialog opened; its overlay reads it
+            }
+
+            return new MessageBuilder().Fragment(ModStrings.NothingToChallenge);
         }
 
         /// <summary>
@@ -377,7 +400,7 @@ namespace Tangledeeper.Gameplay {
             }
 
             if (!Visibility.Explored(_x, _y)) {
-                message.Fragment("unexplored");
+                message.Fragment(ModStrings.Unexplored);
                 _lastKey = null;
                 return;
             }

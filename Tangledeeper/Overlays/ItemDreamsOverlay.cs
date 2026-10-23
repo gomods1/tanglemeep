@@ -77,6 +77,7 @@ namespace Tangledeeper.Overlays {
 
             bool selectingOrb = ItemWorldUIScript.menuState == ItemWorldMenuState.SELECTORB;
             BuildHeader(builder, selectingOrb);
+            SearchBox.Add(builder, UIManagerScript.singletonUIMS.itemWorldSearchbar, "dream");
             BuildList(builder, selectingOrb);
 
             if (selectingOrb && ItemWorldUIScript.orbSelected != null) {
