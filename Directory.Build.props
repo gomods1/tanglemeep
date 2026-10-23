@@ -2,7 +2,7 @@
     <!-- Shared defaults for all projects. Individual projects may override
        (e.g. the test project sets LangVersion to latest). -->
     <PropertyGroup>
-        <Version>1.0.0</Version>
+        <Version>1.1.0</Version>
         <!-- 7.3 is the highest C# version that needs no runtime/BCL support beyond
          what Unity 2020.3's Mono provides; keep the plugin on it. -->
         <LangVersion>7.3</LangVersion>
