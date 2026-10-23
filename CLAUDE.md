@@ -85,6 +85,14 @@ outside `Core/`.
   skips the build and just redeploys the last-built DLL. (Usually you don't call this
   directly — `run-game.ps1` runs it for you; see below.)
 - `test.ps1` — offline xUnit suite (`dotnet test`), no game/Unity.
+- `package.ps1` — release build → `artifacts/package/Tangledeeper-v<Version>.zip` (BepInEx 5 +
+  the plugin folder, laid out like the game root, plus README and Prism licenses), then
+  `../installer/build_offline_tangledeep.bat` turns it into
+  `../installer/TangledeepAccessibilityInstaller-v<Version>-offline.exe`: a screen-reader-friendly
+  installer that finds Tangledeep through Steam (Browse fallback), installs / updates /
+  uninstalls, never goes online, and refuses over BepInEx 6 or another plugin.
+  `-NoInstaller` stops at the zip. The installer is the shared Rust project in `../installer`
+  (Tangledeep is `GAMES[6]` in its `src/games.rs`).
 - `run-game.ps1` — **builds + deploys the plugin, then** launches the game for iteration and
   **blocks until it exits** (run it as a background task: a crash/quit then wakes you with the
   exit code). The build runs *after* the kill-existing step (so the DLL is unlocked) and a
