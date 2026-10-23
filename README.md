@@ -298,12 +298,27 @@ Confirm an item in your bag to put one in the box; confirm one in the box to tak
 crafted items are read out), or says no recipe matches. As in the normal game there is no
 preview.
 
+### Campaign select (Legend of Shara)
+
+With Legend of Shara installed, a new game first asks which campaign to play. This screen
+uses the game's own keys: left or up highlights Mirai's story, right or down Shara's, and
+each reads its description. Enter starts the highlighted one.
+
+### Credits
+
+When the credits roll, up and down read the team credits and the closing message. Escape
+returns to the title screen.
+
 ### Other screens
 
-Every game screen talks. A screen without its own layout above uses the game's own
-controls: arrow keys move the game's cursor and the focused item is read, Enter confirms,
-escape backs out. Free play keys (scanner, cursor and so on) stay off while such a screen
-is open.
+Every screen the game shows on keyboard has its own reader above. If one ever turns up
+that doesn't, the mod still reads it with the game's own controls: arrow keys move the
+game's cursor and the focused item is read, Enter confirms, escape backs out. Free play
+keys (scanner, cursor and so on) stay off while such a screen is open. Please report any
+screen where this happens, so it can get a proper reader.
+
+Not covered: the Steam Workshop mod browser on the title screen (the game only lets you use
+it with the mouse) and the key remapping screen (the mod sets the keys itself).
 
 ## Typing Text
 

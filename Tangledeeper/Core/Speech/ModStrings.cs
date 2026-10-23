@@ -508,6 +508,15 @@ namespace Tangledeeper.Speech {
             return "reels " + a + ", " + b + ", " + c;
         }
 
+        // --- Campaign select (Legend of Shara, new game) ---------------------------------------
+
+        /// <summary>How the campaign screen is driven, said after its title until a campaign is highlighted.</summary>
+        public const string CampaignHint = "left or up for Mirai, right or down for Shara, then enter";
+
+        // --- Credits -----------------------------------------------------------------------------
+
+        public const string CreditsHint = "Credits. Escape returns to the title screen.";
+
         // --- Launch screen (the Display Settings dialog shown before the title) ----------------
 
         /// <summary>Spoken once when the launch dialog appears, after its title.</summary>

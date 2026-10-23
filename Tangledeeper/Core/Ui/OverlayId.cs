@@ -49,6 +49,10 @@ namespace Tangledeeper.Ui {
         Crafting,
         // The casino tables: slots, blackjack and cee-lo.
         Casino,
+        // The new-game campaign choice (Legend of Shara): Mirai or Shara.
+        CampaignSelect,
+        // The end credits crawl.
+        Credits,
 
         // Mod-only UIs (no game widget) go below here as they are added.
 

@@ -92,6 +92,8 @@ namespace Tangledeeper {
             _dispatcher.Register(new ItemDreamsOverlay().Handler);     // Item Dreams / Dreamcaster window
             _dispatcher.Register(new CraftingOverlay().Handler);       // frog crafting box (DLC)
             _dispatcher.Register(new CasinoOverlay().Handler);         // casino: slots, blackjack, cee-lo
+            _dispatcher.Register(new CampaignSelectOverlay().Handler); // CAMPAIGNSELECT (Legend of Shara)
+            _dispatcher.Register(new CreditsOverlay().Handler);        // end credits
             UiRuntime.Dispatcher = _dispatcher;
 
             try {

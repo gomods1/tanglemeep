@@ -36,6 +36,16 @@ high (`Plugin.Awake`):
    plus the journal, cooking, corral, Item Dreams, crafting box (`CraftingOverlay`) and casino
    tables (`CasinoOverlay`). `JobGridOverlay` also claims the in-game job change (the healer
    reopens the creation job grid with `CharCreation.creationActive` outside the title).
+   `CreditsOverlay` reads the end credits. `CampaignSelectOverlay` (title, `CAMPAIGNSELECT`) is
+   non-capturing on purpose: `UI_CampaignSelect.UpdateInput` is polled from
+   `GameMasterScript.Update`, outside the title pump, so capturing would double-confirm; it
+   follows the screen's private `currentChoice` instead.
+
+   Screens surveyed and deliberately left to the fallback or out of scope (2026-10-23): the
+   corral's monster-stats page (`monsterStatsInterfaceOpen`; the corral overlay folds it into
+   read-info and never opens it), gamepad-only hotbar navigation ("Jump to Hotbar" has no
+   keyboard binding), the dead `jobSheetOpen` / `corralGroomingInterfaceOpen` flags (never set),
+   the mouse-only Steam Workshop browser, and the gated Rewired ControlMapper.
 
 The ordering rule that keeps this sane: **an overlay should claim only the screens it
 truly specializes**, so a higher-priority overlay going inactive cleanly reveals the one
