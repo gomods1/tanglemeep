@@ -23,6 +23,10 @@
         <!-- BepInEx + Harmony are referenced from the repo's vendored copy so the
          build works before BepInEx is installed into the game. -->
         <BepInExCore>$(MSBuildThisFileDirectory)..\third_party\bepinex\BepInEx\core</BepInExCore>
+
+        <!-- package.ps1 builds the copy it hands to players with -p:Shipping=true: the dev
+         server is then off unless TANGLEDEEPER_DEV=1 (see DevServer.Start). -->
+        <DefineConstants Condition="'$(Shipping)' == 'true'">$(DefineConstants);SHIPPING</DefineConstants>
     </PropertyGroup>
 
     <ItemGroup>

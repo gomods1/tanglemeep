@@ -97,10 +97,27 @@ namespace Tangledeeper.Dev {
             string path = requestLine.Length > 1 ? requestLine[1] : "/";
 
             int contentLength = 0;
+            string host = null;
+            bool fromBrowser = false;
             foreach (string line in lines) {
                 if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) {
                     int.TryParse(line.Substring("Content-Length:".Length).Trim(), out contentLength);
+                } else if (line.StartsWith("Host:", StringComparison.OrdinalIgnoreCase)) {
+                    host = line.Substring("Host:".Length).Trim();
+                } else if (line.StartsWith("Origin:", StringComparison.OrdinalIgnoreCase)
+                    || line.StartsWith("Sec-Fetch-", StringComparison.OrdinalIgnoreCase)) {
+                    fromBrowser = true;
                 }
+            }
+
+            // Loopback is not enough on its own: any web page can send a no-cors POST to
+            // 127.0.0.1, and /evalasm runs the assembly it is given. Browsers always mark such
+            // requests (Origin / Sec-Fetch-*), and a DNS-rebinding page carries its own Host;
+            // curl does neither.
+            if (fromBrowser || (host != "127.0.0.1:" + _port && host != "localhost:" + _port)) {
+                Log.Warn("dev http: refused a request from a browser or foreign host (Host: " + host + ")");
+                Write(stream, 403, "forbidden: browser or non-loopback Host\n");
+                return;
             }
 
             int bodyStart = headerEnd + 4;

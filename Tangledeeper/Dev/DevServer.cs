@@ -31,6 +31,7 @@ namespace Tangledeeper.Dev {
     /// </summary>
     public sealed class DevServer {
         public const string DisableEnv = "TANGLEDEEPER_NO_DEV";
+        public const string EnableEnv = "TANGLEDEEPER_DEV";
         public const string PortEnv = "TANGLEDEEP_DEV_PORT";
         private const int DefaultPort = 8770;
 
@@ -48,8 +49,17 @@ namespace Tangledeeper.Dev {
         private bool _runInBackgroundForced;
         private readonly bool _forceWindowed = Environment.GetEnvironmentVariable("TANGLEDEEPER_DEV_WINDOWED") == "1";
 
-        /// <summary>Stand up the loopback server unless TANGLEDEEPER_NO_DEV=1.</summary>
+        /// <summary>
+        /// Stand up the loopback server unless TANGLEDEEPER_NO_DEV=1. A shipping build (the one
+        /// package.ps1 hands to players) leaves it off unless TANGLEDEEPER_DEV=1.
+        /// </summary>
         public void Start() {
+#if SHIPPING
+            if (Environment.GetEnvironmentVariable(EnableEnv) != "1") {
+                Log.Info("Dev server off in this release build (set TANGLEDEEPER_DEV=1 to enable)");
+                return;
+            }
+#endif
             if (Environment.GetEnvironmentVariable(DisableEnv) == "1") {
                 Log.Info("Dev server disabled (TANGLEDEEPER_NO_DEV=1)");
                 return;

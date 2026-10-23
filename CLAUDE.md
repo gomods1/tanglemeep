@@ -91,7 +91,8 @@ outside `Core/`.
   `../installer/TangledeepAccessibilityInstaller-v<Version>-offline.exe`: a screen-reader-friendly
   installer that finds Tangledeep through Steam (Browse fallback), installs / updates /
   uninstalls, never goes online, and refuses over BepInEx 6 or another plugin.
-  `-NoInstaller` stops at the zip. The installer is the shared Rust project in `../installer`
+  The packaged DLL is a shipping build (dev server off; see Dev driver below), built into
+  `artifacts/shipping/` so dev deploys never pick it up. `-NoInstaller` stops at the zip. The installer is the shared Rust project in `../installer`
   (Tangledeep is `GAMES[6]` in its `src/games.rs`).
 - `run-game.ps1` — **builds + deploys the plugin, then** launches the game for iteration and
   **blocks until it exits** (run it as a background task: a crash/quit then wakes you with the
@@ -149,7 +150,11 @@ outside `Core/`.
 A dev HTTP server is **baked into the mod** (`Tangledeeper/Dev/`). It is **on by default**
 in every launch and binds **127.0.0.1 only** (reachable from this machine alone); set
 `TANGLEDEEPER_NO_DEV=1` to disable it. It lets an agent introspect and drive the live game over
-`http://127.0.0.1:8770`. **It is intentionally
+`http://127.0.0.1:8770`. The exception is the **shipping build** `package.ps1` hands to players
+(`-p:Shipping=true` → `SHIPPING` constant): there it is off unless `TANGLEDEEPER_DEV=1`. In
+every build it **refuses browser requests** (any `Origin` or `Sec-Fetch-*` header, or a `Host`
+other than `127.0.0.1:<port>`/`localhost:<port>`) with a 403, because a web page can otherwise
+POST to loopback and `/evalasm` runs whatever assembly it is sent; curl is unaffected. **It is intentionally
 part of the mod assembly — do NOT isolate it into a separate package/plugin; that is
 settled and out of scope. Don't raise it.** Its dep `Mono.CSharp.dll` (NuGet 4.0.0.143)
 is deployed beside the plugin by `build.ps1`. Speech is tapped at the `PrismSpeech.Speak`

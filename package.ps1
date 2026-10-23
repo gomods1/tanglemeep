@@ -1,7 +1,8 @@
 # package.ps1 - Build a release zip of Tangledeeper (BepInEx 5 + the mod, laid out like the
 # game folder) and the offline installer that carries it, for sending the mod to someone who
 # has no build tools. The installer finds Tangledeep through Steam (Browse fallback) and
-# installs, updates or uninstalls; it never goes online.
+# installs, updates or uninstalls; it never goes online. The packaged DLL is a shipping build:
+# its dev server stays off unless TANGLEDEEPER_DEV=1.
 #
 #   .\package.ps1 [-Tag v0.1.0] [-NoBuild] [-NoInstaller]
 #
@@ -33,7 +34,10 @@ if ($Tag -notmatch '^v\d+\.\d+\.\d+$') {
 
 . "$PSScriptRoot\scripts\TangledeepGameLocator.ps1"
 
-$BuildDir = "$PSScriptRoot\artifacts\bin\Tangledeeper\release"
+# The shipping build (dev server off unless TANGLEDEEPER_DEV=1) gets its own artifacts tree, so
+# build.ps1 and run-game.ps1 -NoBuild never deploy it, and this never packages a dev build.
+$ShipArtifacts = "$PSScriptRoot\artifacts\shipping"
+$BuildDir = "$ShipArtifacts\bin\Tangledeeper\release"
 if (-not $NoBuild) {
     # The build compiles against this machine's game install (same resolution as build.ps1).
     $Game = Resolve-TangledeepGame
@@ -43,8 +47,8 @@ if (-not $NoBuild) {
         exit 1
     }
     $env:TANGLEDEEP_GAME = $Game
-    Write-Host "Building Tangledeeper (Release)..." -ForegroundColor Cyan
-    dotnet build "$PSScriptRoot\Tangledeeper\Tangledeeper.csproj" -c Release
+    Write-Host "Building Tangledeeper (Release, shipping)..." -ForegroundColor Cyan
+    dotnet build "$PSScriptRoot\Tangledeeper\Tangledeeper.csproj" -c Release -p:Shipping=true "-p:ArtifactsPath=$ShipArtifacts"
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Build FAILED." -ForegroundColor Red
         exit 1
