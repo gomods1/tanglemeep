@@ -11,8 +11,8 @@ obj/
 *.user
 *.suo
 
-# Release staging + zips (assembled by release.ps1)
-/release/
+# release/payload/ (staged by package.ps1) IS committed: the release workflow zips it,
+# because CI cannot build the plugin against the game's own DLLs.
 
 # Local save backups (binary game saves; never committed)
 /save-backups/

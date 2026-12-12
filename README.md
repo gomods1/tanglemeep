@@ -5,25 +5,25 @@ to make the turn-based roguelike fully playable by the blind.
 
 ## IMPORTANT: Read this First
 
-This is my side project.  My main projects take priority.  That means that this is not as polished as, e.g., Factorio Access, and is opinionated.  Specifically:
+Tangledeeper started as Austin Hicks' Tanglebeep (https://github.com/ahicks92/tanglebeep), which is no longer developed there. It continues at https://github.com/gomods1/tanglemeep.
 
-- You will have to build from source for the foreseeable future
-- Keybinding, gamepads, and the mouse are not supported
-- I may disappear for long periods of time
-- You are getting support for things as I play the game
-- I do not take PRs unless you know me personally
+It is not as polished as, e.g., Factorio Access, and is opinionated. Keybinding, gamepads, and the mouse are not supported.
 
 This game also doesn't make a good first game even for the sighted. While not as complicated spatially as something like Factorio, the game itself assumes you know how roguelikes work and does not hold your hand in any way.
 
-And finally this isn't complete.  The game is playable but not everything works and you probably can't yet win. Also I'm still changing things every 5 minutes.
+And finally this isn't complete.  The game is playable but not everything works and you probably can't yet win.
 
 ## Installing
 
-You need the .NET CLI and Tangledeep through Steam or GOG.  After that run setup-bepinex.ps1 once (it installs the BepInEx mod loader into the game), then build.ps1 to build and install the mod. Run build.ps1 again whenever you update the mod; run setup-bepinex.ps1 again if a game update removes BepInEx.
+Download TangledeepAccessibilityInstaller.exe from the latest release (https://github.com/gomods1/tanglemeep/releases/latest) and run it. It finds Tangledeep through Steam (for a GOG or other copy, browse to the game folder), installs the BepInEx 5 mod loader and the mod, and can update or uninstall it later. Run it again whenever a new version is out. It works with the screen reader; run it with --cli for a plain console version.
 
-Tangledeeper cannot share the game with another accessibility mod such as TangledeepAccess (they fight over speech and keys, and TangledeepAccess uses a different BepInEx version). setup-bepinex.ps1 checks for this and tells you what to move out of the game folder first.
+Tangledeeper cannot share the game with another accessibility mod such as TangledeepAccess (they fight over speech and keys, and TangledeepAccess uses a different BepInEx version). The installer refuses until the other mod is out of the game folder, and tells you what to move.
 
-If this doesn't work tell me why and I'll look into it. That script should find your game as long as it was installed through Steam or GOG, build the mod, and then install it.
+If something doesn't work, open an issue at https://github.com/gomods1/tanglemeep/issues.
+
+### Building from source
+
+You need the .NET CLI and Tangledeep through Steam or GOG.  Run setup-bepinex.ps1 once (it installs the BepInEx mod loader into the game, and checks for another accessibility mod the same way the installer does), then build.ps1 to build and install the mod. Run build.ps1 again whenever you update the mod; run setup-bepinex.ps1 again if a game update removes BepInEx. The scripts find the game as long as it was installed through Steam or GOG.
 
 ## Getting Started
 

@@ -11,6 +11,9 @@
 #   BepInEx\core\...                                       (BepInEx 5.4.23.5 x64)
 #   BepInEx\plugins\Tangledeeper\Tangledeeper.dll, prism.dll, Mono.CSharp.dll, README.md
 #   BepInEx\plugins\Tangledeeper\licenses\Prism\...
+# Payload:   release\payload\ (the same files, committed). CI cannot build the plugin, because it
+#   compiles against the game's own DLLs, so .github/workflows/release.yml zips this folder
+#   when a v* tag is pushed. Commit it with the version bump.
 # Installer: ..\installer\TangledeepAccessibilityInstaller-<tag>-offline.exe
 #   (built by ..\installer\build_offline_tangledeep.bat; needs Rust, CMake and Ninja)
 
@@ -97,6 +100,16 @@ try {
     $archive.Dispose()
 }
 Write-Host ("{0} ({1:N0} bytes, {2} files)" -f $Zip, (Get-Item $Zip).Length, $Files.Count) -ForegroundColor Green
+
+# Restage release\payload from scratch, so a file dropped from $Files leaves it too.
+$Payload = "$PSScriptRoot\release\payload"
+if (Test-Path $Payload) { Remove-Item $Payload -Recurse -Force }
+foreach ($f in $Files) {
+    $dest = Join-Path $Payload $f[1]
+    New-Item -ItemType Directory -Path (Split-Path $dest) -Force | Out-Null
+    Copy-Item -LiteralPath $f[0] -Destination $dest
+}
+Write-Host "Staged $Payload (commit it with the release)" -ForegroundColor Green
 
 if ($NoInstaller) { exit 0 }
 

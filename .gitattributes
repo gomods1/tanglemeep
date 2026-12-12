@@ -1,0 +1,3 @@
+# The release payload and the installer ship byte for byte as staged: no line-ending conversion.
+release/payload/** -text
+installer/*.exe binary

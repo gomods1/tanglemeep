@@ -86,14 +86,24 @@ outside `Core/`.
   directly — `run-game.ps1` runs it for you; see below.)
 - `test.ps1` — offline xUnit suite (`dotnet test`), no game/Unity.
 - `package.ps1` — release build → `artifacts/package/Tangledeeper-v<Version>.zip` (BepInEx 5 +
-  the plugin folder, laid out like the game root, plus README and Prism licenses), then
-  `../installer/build_offline_tangledeep.bat` turns it into
+  the plugin folder, laid out like the game root, plus README and Prism licenses), restages the
+  same files into the committed `release/payload/`, then
+  `../installer/build_offline_tangledeep.bat` turns the zip into
   `../installer/TangledeepAccessibilityInstaller-v<Version>-offline.exe`: a screen-reader-friendly
   installer that finds Tangledeep through Steam (Browse fallback), installs / updates /
   uninstalls, never goes online, and refuses over BepInEx 6 or another plugin.
   The packaged DLL is a shipping build (dev server off; see Dev driver below), built into
-  `artifacts/shipping/` so dev deploys never pick it up. `-NoInstaller` stops at the zip. The installer is the shared Rust project in `../installer`
+  `artifacts/shipping/` so dev deploys never pick it up. `-NoInstaller` stops at the zip and payload. The installer is the shared Rust project in `../installer`
   (Tangledeep is `GAMES[6]` in its `src/games.rs`).
+- **Releases.** The repo's home is **gomods1/tanglemeep** (it continues ahicks92/tanglebeep, which
+  is no longer developed). Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`: it checks
+  the tag against `<Version>`, checks the committed `release/payload/` (CI cannot build the plugin:
+  it compiles against the game's own DLLs), takes the notes from that version's `CHANGELOG.md`
+  section, and publishes `Tangledeeper-vX.Y.Z.zip` plus the committed online installer
+  `installer/TangledeepAccessibilityInstaller.exe` (built by `../installer/build_installer.bat`;
+  it downloads the latest release at run time, so rebuild it only when the installer changes).
+  Steps: bump `<Version>`, add the CHANGELOG section, `.\package.ps1 -NoInstaller`, commit
+  (payload included), `git tag -a vX.Y.Z -m vX.Y.Z`, `git push --follow-tags`.
 - `run-game.ps1` — **builds + deploys the plugin, then** launches the game for iteration and
   **blocks until it exits** (run it as a background task: a crash/quit then wakes you with the
   exit code). The build runs *after* the kill-existing step (so the DLL is unlocked) and a

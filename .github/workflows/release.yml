@@ -1,0 +1,92 @@
+# Publishes a release when a version tag is pushed. Stage it first:
+#   set <Version> in Directory.Build.props and add its "## X.Y.Z" section to CHANGELOG.md, then
+#   .\package.ps1 -NoInstaller (shipping build, zip, restages release/payload), then
+#   git add -A && git commit -m "chore: release X.Y.Z" && git tag -a vX.Y.Z -m vX.Y.Z && git push --follow-tags
+# CI cannot build the plugin: it compiles against the game's own DLLs, which are not
+# redistributable, so the staged payload (BepInEx 5 + BepInEx/plugins/Tangledeeper, laid out like
+# the game folder) is committed in release/payload.
+# installer/TangledeepAccessibilityInstaller.exe is built from the shared installer project
+# (..\installer, build_installer.bat) and committed here; it always installs the latest release,
+# so it only needs rebuilding when the installer itself changes.
+# Run it by hand (Actions > Release > Run workflow) to build the zip without releasing.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v0.0.0' }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the tag against the version in Directory.Build.props
+        if: github.event_name == 'push'
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props | head -1)
+          if [ "v$version" != "$TAG" ]; then
+            echo "Tag $TAG does not match <Version>$version</Version> in Directory.Build.props." >&2
+            exit 1
+          fi
+          grep -aq "$version" release/payload/BepInEx/plugins/Tangledeeper/Tangledeeper.dll || {
+            echo "release/payload holds no $version build: run package.ps1 and commit release/payload." >&2
+            exit 1
+          }
+
+      - name: Check that the payload and the installer are there
+        run: |
+          plugin=release/payload/BepInEx/plugins/Tangledeeper
+          for f in release/payload/winhttp.dll release/payload/doorstop_config.ini \
+                   release/payload/.doorstop_version \
+                   release/payload/BepInEx/core/BepInEx.dll \
+                   release/payload/BepInEx/core/BepInEx.Preloader.dll \
+                   release/payload/BepInEx/core/0Harmony.dll \
+                   $plugin/Tangledeeper.dll $plugin/prism.dll $plugin/Mono.CSharp.dll \
+                   $plugin/README.md $plugin/licenses/Prism/NOTICE \
+                   $plugin/licenses/Prism/LICENSE-MPL-2.0.txt \
+                   installer/TangledeepAccessibilityInstaller.exe; do
+            test -f "$f" || { echo "$f is missing: run package.ps1 and commit release/payload." >&2; exit 1; }
+          done
+          # The installed README is the one players read for keys; it must match the repo's.
+          if ! diff -q <(tr -d '\r' < README.md) <(tr -d '\r' < $plugin/README.md) > /dev/null; then
+            echo "$plugin/README.md differs from README.md: run package.ps1 and commit release/payload." >&2
+            exit 1
+          fi
+
+      - name: Release notes from this version's CHANGELOG section
+        if: github.event_name == 'push'
+        run: |
+          version=${TAG#v}
+          awk -v h="## $version" '$0 == h {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no '## $version' section." >&2; exit 1; }
+
+      - name: Create zip
+        run: |
+          (cd release/payload && zip -qr "../../Tangledeeper-$TAG.zip" .)
+          unzip -l "Tangledeeper-$TAG.zip"
+
+      - name: Keep the zip (manual runs)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Tangledeeper-build
+          path: Tangledeeper-${{ env.TAG }}.zip
+
+      - name: Create GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v3
+        with:
+          name: Tangledeeper ${{ github.ref_name }}
+          files: |
+            Tangledeeper-${{ github.ref_name }}.zip
+            installer/TangledeepAccessibilityInstaller.exe
+          body_path: notes.md
